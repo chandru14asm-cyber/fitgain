@@ -1,42 +1,170 @@
 {
   "expo": {
-    "name": "fitgain-native",
-    "slug": "fitgain-native",
+    "name": "FitGain",
+    "slug": "fitgain",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "fitgainnative",
+    "scheme": "fitgain",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.fitgain.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "icon": "./assets/images/icon.png",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "FitGain uses the camera to take progress photos. Photos stay on your iPhone.",
+        "NSPhotoLibraryUsageDescription": "FitGain lets you pick an existing progress photo. Photos stay on your iPhone.",
+        "NSFaceIDUsageDescription": "FitGain can use Face ID to lock the app so others can't open your health data.",
+        "NSHealthShareUsageDescription": "If you turn on Apple Health in FitGain, it reads weight, height, steps, sleep, active energy, workouts, water and nutrition to show them alongside your plan. Nothing leaves your iPhone.",
+        "NSHealthUpdateUsageDescription": "If you turn on Apple Health in FitGain, it can save your weight, water, calories and protein to Apple Health.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": []
+      }
     },
     "android": {
+      "package": "com.fitgain.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#059669",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.VIBRATE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.health.READ_WEIGHT",
+        "android.permission.health.READ_HEIGHT",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_HYDRATION",
+        "android.permission.health.READ_NUTRITION",
+        "android.permission.health.WRITE_WEIGHT",
+        "android.permission.health.WRITE_HYDRATION",
+        "android.permission.health.WRITE_NUTRITION"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
+      "./plugins/withoutPushEntitlement",
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#059669",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#022C22",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-localization",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "FitGain uses the camera to take progress photos. Photos stay on your phone.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "FitGain lets you pick an existing progress photo. Photos stay on your phone.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "FitGain can use Face ID to lock the app so others can't open your health data."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#059669"
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "If you turn on Apple Health in FitGain, it reads weight, height, steps, sleep, active energy, workouts, water and nutrition to show them alongside your plan. Nothing leaves your iPhone.",
+          "NSHealthUpdateUsageDescription": "If you turn on Apple Health in FitGain, it can save your weight, water, calories and protein to Apple Health.",
+          "background": false
+        }
+      ],
+      "react-native-health-connect",
+      "expo-quick-actions",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "FitGainToday",
+              "displayName": "FitGain Today",
+              "description": "Calories, protein, water and next meal",
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium"
+              ]
+            },
+            {
+              "name": "FitGainLock",
+              "displayName": "FitGain",
+              "description": "Today's calories at a glance",
+              "supportedFamilies": [
+                "accessoryCircular",
+                "accessoryRectangular",
+                "accessoryInline"
+              ]
+            }
+          ]
+        }
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "description": "Private, offline nutrition, workout and weight-gain tracker. All data stays on the phone.",
+    "extra": {
+      "router": {}
     }
   }
 }

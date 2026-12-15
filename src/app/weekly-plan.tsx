@@ -1,0 +1,97 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { getDB } from "@/core/db";
+import { analysePlanDay } from "@/core/planAnalysis";
+import { formatQty, nutrientsFor } from "@/core/nutrition";
+import { formatTime12, timeToMinutes, todayKey, weekday, WEEKDAYS, WEEKDAYS_SHORT } from "@/core/time";
+import { useLive } from "@/state/live";
+import { useTargets } from "@/state/hooks";
+import { run } from "@/state/ui";
+import { Badge, Button, Card, Row, Screen, T } from "@/ui/kit";
+import { MacroLine } from "@/ui/food";
+import { useColors } from "@/ui/theme";
+
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+export default function WeeklyPlan() {
+  const c = useColors();
+  const [wd, setWd] = useState(weekday(todayKey()));
+  const targets = useTargets(todayKey());
+  const data = useLive(async (db) => {
+    const [templates, foods] = await Promise.all([db.mealTemplates.toArray(), db.foods.toArray()]);
+    return { templates, foods: new Map(foods.map((f) => [f.id, f])) };
+  }, []);
+  if (!data || !targets) return <Screen><T c="text2">Loading…</T></Screen>;
+  const all = ORDER.map((d) => analysePlanDay(d, data.templates, data.foods, targets));
+  const day = all.find((a) => a.weekday === wd)!;
+  const meals = data.templates.filter((t) => t.weekday === wd).sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+
+  return (
+    <Screen>
+      <Card style={{ gap: 8 }}>
+        <T v="sub" c="text2">Plan totals vs your targets ({targets.kcal} kcal · {targets.protein} g protein). Repeats every week.</T>
+        <Row gap={4}>
+          {all.map((a) => {
+            const on = a.weekday === wd;
+            return (
+              <Pressable key={a.weekday} onPress={() => setWd(a.weekday)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${WEEKDAYS[a.weekday]}: ${Math.round(a.totals.kcal)} kcal, ${Math.round(a.totals.protein)} g protein`}
+                style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 10, backgroundColor: on ? c.accentSoft : c.cardAlt, borderWidth: on ? 1.5 : 0, borderColor: c.accent }}>
+                <T v="caption" style={{ fontWeight: "700" }}>{WEEKDAYS_SHORT[a.weekday]}</T>
+                <T v="caption">{Math.round(a.totals.kcal)}</T>
+                <T v="caption" c={a.proteinStatus === "below" ? "warn" : "text2"}>{Math.round(a.totals.protein)}g</T>
+              </Pressable>
+            );
+          })}
+        </Row>
+        <T v="caption" c="text3">Estimated from IFCT 2017 ingredients and standard recipes. Amber protein = below target.</T>
+      </Card>
+
+      <Card style={{ gap: 8 }}>
+        <T v="title2">{WEEKDAYS[wd]}</T>
+        <Row gap={6} wrap>
+          <Badge tone={day.kcalStatus === "meets" ? "accent" : "warn"} label={day.kcalStatus === "meets" ? "Calories on target" : day.kcalStatus === "below" ? "Calories below target" : "Calories above target"} />
+          <Badge tone={day.proteinStatus === "meets" ? "accent" : "warn"} label={day.proteinStatus === "meets" ? "Protein met" : "Protein short"} />
+        </Row>
+        <MacroLine n={day.totals} />
+        {day.additions.length > 0 && (
+          <View style={{ backgroundColor: c.accentSoft, borderRadius: 12, padding: 10, gap: 4 }}>
+            <T v="sub" style={{ fontWeight: "700" }}>Optional additions to close the gap</T>
+            {day.additions.map((a) => <T key={a.foodId} v="sub">• {a.label} (+{Math.round(a.n.kcal)} kcal, +{a.n.protein.toFixed(1)} g protein)</T>)}
+          </View>
+        )}
+        {day.notes.map((n) => <T key={n} v="caption" c="text2">{n}</T>)}
+      </Card>
+
+      {meals.map((m) => (
+        <Card key={m.id} pad={false} onPress={() => router.push({ pathname: "/template/[id]", params: { id: m.id } })} accessibilityLabel={`Edit ${m.title}`}>
+          <Row style={{ padding: 14, paddingBottom: 6 }}>
+            <View style={{ flex: 1 }}>
+              <T v="caption" c="text2">{formatTime12(m.time)}</T>
+              <T v="headline">{m.title}</T>
+            </View>
+            <Ionicons name="create-outline" size={20} color={c.accent} />
+          </Row>
+          {m.items.map((it, idx) => {
+            const f = data.foods.get(it.foodId);
+            let kcal = 0, p = 0;
+            try { if (f) { const n = nutrientsFor(f, it.qty, it.unit); kcal = n.kcal; p = n.protein; } } catch { /* shown as 0 */ }
+            return (
+              <Row key={idx} style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+                <T v="sub" style={{ flex: 1 }} numberOfLines={1}>{f?.name ?? `Missing food (${it.foodId})`} · {formatQty(it.qty, it.unit)}</T>
+                <T v="caption" c="text2">{Math.round(kcal)} kcal · {p.toFixed(1)} g P</T>
+              </Row>
+            );
+          })}
+          <View style={{ height: 10 }} />
+        </Card>
+      ))}
+      <Button kind="secondary" icon="add" title={`Add a meal to ${WEEKDAYS[wd]}`} onPress={async () => {
+        const id = `${wd}-extra-${Date.now().toString(36)}`;
+        if (await run(() => getDB().mealTemplates.put({ id, weekday: wd, slot: "extra", time: "16:00", title: "Snack", items: [], order: 99 }))) router.push({ pathname: "/template/[id]", params: { id } });
+      }} />
+      <T v="caption" c="text2">Edits apply to this weekday every week from now on. Days you already logged keep exactly what you logged.</T>
+    </Screen>
+  );
+}
