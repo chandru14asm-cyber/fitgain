@@ -160,7 +160,7 @@ IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group 
 
 ## Testing
 
-- **Unit tests:** `npm test`. 60 tests in 6 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, reminder scheduling (including the iPhone 64-notification limit), and backup validation.
+- **Unit tests:** `npm test`. 58 tests in 5 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, reminder scheduling (including the iPhone 64-notification limit), and backup validation.
 - **Type check:** `npm run typecheck` (strict TypeScript) is clean.
 - **Bundle:** `npx expo export --platform android` bundles the whole app with Hermes without errors.
 - **Android build:** the release APK was compiled with Gradle on Linux (see the delivery note for the result).
