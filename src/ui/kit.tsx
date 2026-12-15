@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type ScrollViewProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
+import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { haptic } from "@/state/ui";
@@ -60,7 +61,7 @@ export function Screen({ children, title, subtitle, right, scroll = true, padBot
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: title ? insets.top + 8 : space.md, paddingBottom: padBottom ? insets.bottom + 96 : space.lg, gap: space.md }}
+      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: title ? insets.top + (Platform.OS === "web" ? 72 : 8) : space.md, paddingBottom: padBottom ? insets.bottom + 96 : space.lg, gap: space.md }}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
       {...rest}

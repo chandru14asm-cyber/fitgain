@@ -1,56 +1,202 @@
-# Welcome to your Expo app 👋
+# FitGain for iPhone (and Android)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+FitGain is a private, offline nutrition, home-workout and weight-gain tracker. It is a native app built with React Native and Expo. It is not a website, PWA or WebView, and the installed app needs no server, VPS or dev server. All data stays on the phone. There is no account, no cloud, no ads and no analytics.
 
-## Get started
+It comes pre-configured for one person: male, 185 cm, 59.5 kg, lean build, targets 65 → 70 → 75 kg, home workouts with two 5 kg dumbbells, a South Indian vegetarian diet with eggs and dairy, INR prices, Asia/Kolkata time, and English and Tamil. Age and activity level are asked on first launch. Everything else can be changed under **More**.
 
-1. Install dependencies
+> FitGain gives general nutrition and fitness estimates. It is not medical advice or a medical device.
 
+**Important:** FitGain keeps your data only on the phone. **Deleting the app deletes its data, including progress photos**, unless you exported a backup (More → Backup & restore).
+
+---
+
+## Contents
+
+1. [What's in the app](#whats-in-the-app)
+2. [Install on your iPhone](#install-on-your-iphone)
+3. [Install on Android](#install-on-android)
+4. [Developer setup](#developer-setup)
+5. [Builds: dev, internal, TestFlight, App Store, APK, AAB](#builds)
+6. [How the numbers are calculated](#how-the-numbers-are-calculated)
+7. [Data, storage and security](#data-storage-and-security)
+8. [Testing](#testing)
+9. [Status: completed, incomplete, unverified](#status-completed-incomplete-unverified)
+10. [Maintenance guide](#maintenance-guide)
+
+---
+
+## What's in the app
+
+**Five tabs:** Home, Nutrition, Workout, Progress, More.
+
+- **Home:** current weight, gained, remaining, BMI, calorie and protein rings, carbs and fat bars, water, meal timeline with the next meal, today's workout, sleep, daily completion score, a 7-day bar, top recommendations and quick actions.
+- **Nutrition:** the 7-day plan repeats every week. Tick items, mark a meal complete, partly eaten, skipped or replaced (swipe left on an item), add foods, change servings, edit meal times, edit the weekly template, and browse history. Every item shows quantity, kcal, protein, carbs, fat and fibre. Eaten amounts are kept separately from planned amounts. Food database with IFCT sources, units, raw/cooked, custom foods, a recipe builder, and **What should I eat now?** (rule-based, no paid AI, one tap to log).
+- **Workout:** a full-screen session with instructions, muscles, target vs actual reps, weight, rest countdown (with a notification if the app is in the background), live duration, previous performance, difficulty, RIR, pain, tempo, skip/replace, and finish. Every set is saved immediately, with haptics. Progress & PRs shows rule-based progressive-overload suggestions that change the plan only when you tap Apply. Weekly plan editor and exercise library.
+- **Progress:** weight chart (1W, 1M, 3M, 6M, 1Y, custom) with 7-day average, a forecast shown separately as a dashed estimate, milestones, weekly and monthly change, BMI trend, energy reference, all weigh-ins; nutrition, water, sleep and workout charts; streaks calendar; body measurements (chest, waist, shoulders, biceps, forearm, thigh, calf) with appetite, energy, digestion and sleep-quality check-ins.
+- **Progress photos:** in-app camera with front/side/back, rule-of-thirds grid, body framing guide, previous-photo overlay, self-timer, date stamp and the weight at that date. Compare side by side or with a drag slider. Photos stay inside FitGain. No body-fat estimation.
+- **More:** grocery planner (today, tomorrow, 7 days; categories; inventory subtraction; to buy; estimated and actual cost in INR; purchased checkbox; daily, weekly and monthly spending; budget; cheaper alternatives; cooked → raw conversion), kitchen inventory, water, sleep, smart recommendations (approval required), weekly reports (PDF, CSV, JSON via the share sheet), notifications, settings, profile, nutrition targets (versioned), privacy & Face ID lock, backup & restore, and optional Apple Health / Health Connect.
+- **Native extras (need a real build):** local notifications, Face ID / Touch ID app lock, Home Screen quick actions (long-press the icon: Log water, Log meal, Log weight, Start workout), iOS Home Screen widgets (small, medium) and Lock Screen widgets (circular, rectangular, inline).
+
+---
+
+## Install on your iPhone
+
+There is no way to put an app on an iPhone without Apple code signing. **An unsigned IPA cannot be installed on an iPhone.** You have two options. Neither was done for you, because both need your Apple account, and option B costs money.
+
+### Option A: free, with a Mac (app works for 7 days, then re-install)
+
+You need a Mac with Xcode (free from the Mac App Store), your iPhone and a USB cable, and your free Apple ID.
+
+1. On the Mac, install Node.js 22 (nodejs.org) and CocoaPods (`sudo gem install cocoapods` or `brew install cocoapods`).
+2. Unzip `fitgain-native-source.zip`, open Terminal in that folder, and run:
    ```bash
-   npm install
+   npm ci
+   npx expo prebuild --platform ios
    ```
+3. Change the bundle ID to something unique to you, because `com.fitgain.app` may already be taken. Edit `app.json` → `ios.bundleIdentifier`, for example `com.yourname.fitgain`. Then run `npx expo prebuild --platform ios --clean` again.
+4. Open `ios/FitGain.xcworkspace` in Xcode.
+5. In Xcode → Settings → Accounts, add your Apple ID.
+6. Select the **FitGain** target → Signing & Capabilities → Team: *Your Name (Personal Team)*. Do the same for the widget extension target (named like `ExpoWidgetsTarget`).
+7. Plug in the iPhone, unlock it, and tap **Trust**. On the iPhone, turn on **Settings → Privacy & Security → Developer Mode** and restart when asked.
+8. In Xcode, choose your iPhone as the run destination, switch the scheme to **Release** (Product → Scheme → Edit Scheme → Run → Build Configuration → Release) so the app runs without a computer, and press **Run**.
+9. On the iPhone, go to **Settings → General → VPN & Device Management**, tap your Apple ID, and tap **Trust**.
 
-2. Start the app
+Limits of a free Apple ID: the app stops opening after **7 days**. Re-run from Xcode to refresh it; your data stays as long as you don't delete the app. Apple allows up to 3 sideloaded apps per device with a free account. HealthKit and App Groups (widgets) are supported on a free account. Push notifications are not, and FitGain doesn't use them; it only uses local notifications, so the push entitlement is removed (`plugins/withoutPushEntitlement.js`).
 
-   ```bash
-   npx expo start
-   ```
+### Option B: paid Apple Developer Program ($99/year) with TestFlight, no Mac needed
 
-In the output, you'll find options to open the app in a
+Only do this if you decide it's worth the yearly fee. Nothing here was bought or signed up for.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+1. Join the Apple Developer Program at developer.apple.com.
+2. Create a free Expo account at expo.dev, then on any computer: `npm i -g eas-cli`, `eas login`.
+3. In the project folder: `eas build --platform ios --profile production`. EAS creates the certificates and provisioning profile for you (it asks for your Apple ID login).
+4. `eas submit --platform ios` uploads the build to App Store Connect.
+5. In App Store Connect → your app → TestFlight, add yourself as an internal tester. Install **TestFlight** from the App Store on the iPhone and install FitGain from there. TestFlight builds last 90 days; uploading a new build refreshes it.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+The EAS free plan includes a monthly allowance of cloud builds, so there is no extra fee for occasional builds. Check expo.dev/pricing for current limits.
 
-## Get a fresh project
+App Store release (not done, needs your approval): fill in the App Store listing, privacy "nutrition label" (FitGain collects no data), screenshots and HealthKit usage text in App Store Connect, then submit for review.
 
-When you're ready, run:
+---
+
+## Install on Android
+
+`FitGain-android-release.apk` is attached. It was built on a Linux machine and signed with the standard **debug key** (the Expo template default), which is fine for installing on your own phone but **not for Google Play**.
+
+1. Copy the APK to the phone (USB, Google Drive, or email to yourself).
+2. Tap it. Android asks to allow installs from that app (Files, Chrome, Drive); allow it.
+3. Tap **Install**. Play Protect may warn about an unknown developer; tap **Install anyway**.
+
+Android 8.0 (API 26) or newer is required. For Google Play you need your own upload key and an AAB: `eas build --platform android --profile production` (EAS can create and store the key), then upload in the Play Console. That needs a one-time $25 Play developer account and your approval.
+
+---
+
+## Developer setup
+
+Requirements: Node.js 22, npm. For iOS builds: a Mac with Xcode 26+. For Android builds: Android SDK (API 36/37, NDK 27.1) and JDK 17 (the React Native Gradle plugin requires a Java 17 toolchain).
 
 ```bash
-npm run reset-project
+npm ci
+npm test               # unit tests (Vitest, real SQLite through node:sqlite)
+npm run typecheck      # TypeScript, strict
+npx expo start         # Metro for a development build (not Expo Go)
+npx expo run:ios       # build + run a development build on a simulator or a connected iPhone (Mac only)
+npx expo run:android   # build + run on an emulator or connected Android phone
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Expo Go will not work, because the app uses native modules (HealthKit, Health Connect, widgets, quick actions). Use a development build (`expo run:*` or `eas build --profile development`).
 
-### Other setup steps
+Project layout:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Path | What |
+|---|---|
+| `src/app/` | Screens (Expo Router). `(tabs)/` has the 5 tabs; other files are stack screens, modals and sheets. |
+| `src/core/` | Platform-free logic shared with the web version: SQLite data layer, migrations, nutrition, meal log, grocery, workout progression, analytics, consistency, recommendations, reports, reminders, backup. Fully unit-tested. |
+| `src/services/` | Native bridges: notifications, photos, files/share/PDF, Face ID lock, health, widgets, bootstrap. |
+| `src/ui/` | Design system (kit, theme, charts, date picker) and feature components. |
+| `src/widgets/` | iOS widget layouts (Expo Widgets + SwiftUI components). |
+| `plugins/` | Config plugin that removes the push entitlement. |
+| `tests/unit/` | Vitest tests. |
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## Builds
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Build | Command | Notes |
+|---|---|---|
+| iOS dev build | `npx expo run:ios --device` (Mac) or `eas build -p ios --profile development` | Development client; needs signing |
+| iOS internal (ad hoc) | `eas build -p ios --profile preview` | Paid account; register device UDIDs with `eas device:create` |
+| TestFlight / App Store | `eas build -p ios --profile production` then `eas submit -p ios` | Paid account; never submitted without your approval |
+| Android debug | `cd android && ./gradlew assembleDebug` | Needs Metro running |
+| Android APK (standalone) | `cd android && ./gradlew assembleRelease` or `eas build -p android --profile preview` | Built here, debug-key signed |
+| Android AAB (Play) | `eas build -p android --profile production` | Needs your upload key |
 
-## Join the community
+IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group `group.com.fitgain.app`, URL scheme `fitgain://`. Change the IDs to your own before any store release (in `app.json`).
 
-Join our community of developers creating universal apps.
+---
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## How the numbers are calculated
+
+- **Food values:** raw ingredients come from the Indian Food Composition Tables 2017 (IFCT, National Institute of Nutrition, Hyderabad), transcribed from the MIT-licensed `@ifct2017/compositions` dataset. Energy is IFCT kJ ÷ 4.184. Each food shows its IFCT code. Oats and sugar use USDA FoodData Central; toned milk, curd and soya chunks use typical Indian label values; all are marked. Dishes (idli, dosa, sambar, poriyals and so on) are computed from ingredient recipes with cooked yield and marked "recipe estimate".
+- **BMI:** weight ÷ height², WHO adult categories, with a note that BMI doesn't measure muscle or fat. No body-fat estimation.
+- **Maintenance estimate:** Mifflin–St Jeor × activity factor, shown only as a reference. Targets are never changed automatically.
+- **Weekly gain:** difference of 7-day average weights (needs at least 3 weigh-ins per window). The forecast needs 10+ weigh-ins over 14+ days and is always drawn dashed and labelled as an estimate.
+- **Consistency score (0–100):** calories 25, protein 20, meals 20, workout 15, water 10, sleep 10. Calories above 110% of target score lower, so overeating is not rewarded. Rest days are left out, not penalised.
+- **Preloaded plan totals** (IFCT-based estimates): Mon 2829 kcal / 116 g protein, Tue 3109 / 110, Wed 2789 / 101, Thu 2873 / 122, Fri 3039 / 122, Sat 3016 / 105, Sun 2968 / 122. Wednesday is slightly under the 105 g protein target and the app suggests an addition. Fibre comes to 57–87 g/day (IFCT total dietary fibre), above your 25–35 g target; the app flags this instead of hiding it.
+- **Progressive overload:** suggestions look at reps achieved, RIR, difficulty, pain, sleep and recent consistency, never the calendar alone, and only apply when you tap Apply.
+- **Plateau rules:** if the 7-day average gains less than your minimum for 2 weeks while you logged food on 5+ days a week, FitGain first suggests eating the full plan, then +150–250 kcal. Raising the target needs your confirmation; past days keep their old targets.
+
+---
+
+## Data, storage and security
+
+- **Database:** SQLite (expo-sqlite), file `fitgain.db` in the app's private storage. Each table stores validated JSON with typed, indexed generated columns, UNIQUE constraints to prevent duplicates (for example one log per meal per day, one sleep record per date, one set per index), WAL mode, foreign keys on, `BEGIN IMMEDIATE` transactions, and numbered migrations tracked with `PRAGMA user_version`. Data survives restarts, app updates and offline use.
+- **Photos:** JPEG files in the app's private `Documents/photos` folder; not added to your Photos library; never uploaded.
+- **Backups:** JSON export through the share sheet (save it to Files or iCloud Drive yourself), optionally including photos. Restore validates every record before replacing anything. If iCloud Backup is on, Apple's device backup also includes FitGain's data; that is Apple's backup, not FitGain's.
+- **App lock:** optional Face ID / Touch ID with passcode fallback. It **only gates the app's screens; it does not encrypt the database.** Data at rest is protected by the phone's own encryption (on whenever the phone has a passcode). The SQLite file has no separate encryption key.
+- **No network use:** no analytics, no ads, no crash reporting, no accounts, no AI services. Apple Health / Health Connect stay off until you turn them on and grant permission; data then moves only between FitGain and the phone's own health store.
+
+---
+
+## Testing
+
+- **Unit tests:** `npm test`. 60 tests in 6 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, reminder scheduling (including the iPhone 64-notification limit), and backup validation.
+- **Type check:** `npm run typecheck` (strict TypeScript) is clean.
+- **Bundle:** `npx expo export --platform android` bundles the whole app with Hermes without errors.
+- **Android build:** the release APK was compiled with Gradle on Linux (see the delivery note for the result).
+- **Not tested on any physical device.** No iPhone, Mac, iOS Simulator or Android emulator was available in the build environment (no KVM). Nothing in this README claims device testing.
+
+---
+
+## Status: completed, incomplete, unverified
+
+**Completed (code written, type-checked, logic unit-tested):** all screens listed above; SQLite schema, migrations and data layer; nutrition, meal plan, food database and recipes; workout sessions and progression; progress charts, measurements and photo comparison; grocery, inventory, water, sleep; recommendations; weekly reports and exports; backup and restore; settings; app icon and splash; iOS and Android configuration; EAS profiles.
+
+**Unverified (built but not run on a real device):**
+- The whole app on an iPhone. It has not been opened on one.
+- Local notifications: delivery while closed, snooze action, tap-to-open routing, rest-timer alert.
+- Camera screen, photo storage and the slider comparison.
+- Face ID lock.
+- Apple Health and Health Connect: permission prompts, reads, imports and writes.
+- iOS Home Screen and Lock Screen widgets (Expo Widgets is new; widget layouts compile in the JS bundle but have not been rendered).
+- Home Screen quick actions.
+- PDF export layout (expo-print).
+- Android APK: compiled, not installed on a phone.
+
+**Incomplete / known gaps:**
+- No exercise videos or images, only written instructions (to avoid licensing problems).
+- Tamil covers main labels and food names; detailed text is English.
+- Android widgets are not included (Expo Widgets' Android support is experimental and was left off).
+- No cloud sync (by design; backups are manual).
+- The iPhone allows 64 scheduled notifications per app; FitGain schedules 23 by default and skips the least important if you add many water times.
+
+---
+
+## Maintenance guide
+
+- **Change your plan, foods or targets:** do it in the app (Weekly meal plan, Food database, Nutrition targets). Seed data in `src/core/seed/` only applies to a fresh install.
+- **Add a database change:** add a new entry to `MIGRATIONS` in `src/core/db.ts` (never edit an old one), bump nothing else, and add a test in `tests/unit/database.test.ts`. Migrations run on launch inside a transaction.
+- **Update Expo:** `npx expo install expo@latest --fix`, then `npx expo-doctor`, `npm test`, `npm run typecheck`, and rebuild the native app (`npx expo prebuild --clean`).
+- **Rebuild after config changes:** anything in `app.json` plugins, permissions, icons or IDs needs a new native build; JS-only changes can ship with a rebuild too (no over-the-air updates are configured, to avoid a cloud dependency).
+- **Back up before re-installing** the free-Apple-ID build if you ever delete the app.
+- **Versioning:** raise `version` in `app.json` for each release, and `ios.buildNumber` / `android.versionCode` for each store upload.

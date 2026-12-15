@@ -104,7 +104,6 @@
         "expo-image-picker",
         {
           "photosPermission": "FitGain lets you pick an existing progress photo. Photos stay on your phone.",
-          "cameraPermission": false,
           "microphonePermission": false
         }
       ],
