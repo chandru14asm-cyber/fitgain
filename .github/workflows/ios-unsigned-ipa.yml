@@ -1,0 +1,39 @@
+# Builds an UNSIGNED FitGain .ipa on a GitHub-hosted Mac.
+# An unsigned IPA cannot be installed as-is: sign it on Windows with Sideloadly
+# (free Apple ID, 7-day validity) or another signing tool. See README → "iPhone from Windows".
+name: iOS unsigned IPA
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - name: Generate iOS project
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        run: cd ios && pod install
+      - name: Build (no code signing)
+        run: |
+          xcodebuild -workspace ios/FitGain.xcworkspace -scheme FitGain -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 200
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/FitGain.app Payload/
+          zip -qry FitGain-unsigned.ipa Payload
+          ls -la FitGain-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FitGain-unsigned-ipa
+          path: FitGain-unsigned.ipa
+          retention-days: 14
