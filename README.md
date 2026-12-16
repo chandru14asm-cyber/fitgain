@@ -220,3 +220,11 @@ IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group 
 - **Rebuild after config changes:** anything in `app.json` plugins, permissions, icons or IDs needs a new native build; JS-only changes can ship with a rebuild too (no over-the-air updates are configured, to avoid a cloud dependency).
 - **Back up before re-installing** the free-Apple-ID build if you ever delete the app.
 - **Versioning:** raise `version` in `app.json` for each release, and `ios.buildNumber` / `android.versionCode` for each store upload.
+
+## Advanced upgrade, Phase 4: exercise library and health report
+
+- **Exercise library** (`src/core/library/`, screens `exercise-library`, `lib-exercise/[id]`): 36 original exercises in 7 categories (dumbbell, bodyweight, band, mobility, warm-up, cool-down, stretching), each with main and secondary muscles, equipment, difficulty, steps, common mistakes, easier and harder versions and safety notes. Search, category/level/muscle filters, "my equipment only" (uses the equipment manager and suggests alternatives), favourites, and "save offline".
+- **Diagrams, not video.** No licensed video exists to bundle, so each exercise has a simple original start/end diagram drawn from coordinates in `library/poses.ts`. "Save offline" writes that diagram as an SVG file into Documents/exercise-library on the phone (nothing is fetched from the internet), with progress, a storage total, delete, and a check that repairs flags after a restore.
+- **Health report** (`healthReport.ts`, screen `health-report`, link in More > Insights): choose a period (30 days to 1 year or custom) and sections, preview, then create a PDF on the phone. Name, age/sex and written notes are off by default. Sections are labelled Measured, Estimated, User-reported or Calculated; missing records are listed. No diagnosis or prediction. Journal entries can be passed in through `ExtraSection` once the journal exists.
+- Migration v6 adds the `exerciseAssets` table (favourites and download state). Version 5 is reserved for the journal/goals work.
+- Not verified on a device: SVG rendering via react-native-svg, file writes via expo-file-system, and sharing the PDF. The logic is covered by `tests/unit/phase4.test.ts`.

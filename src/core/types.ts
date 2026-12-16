@@ -616,3 +616,17 @@ export const PlanVersion = z.object({
   archived: z.boolean().default(false),
 });
 export type PlanVersion = z.infer<typeof PlanVersion>;
+
+/* ------------------------------------------------------------------ */
+/* Phase 4: exercise library state (favourites, offline illustration downloads) */
+/* ------------------------------------------------------------------ */
+export const ExerciseAsset = z.object({
+  /** library exercise id (see src/core/library/catalog.ts) */
+  id: z.string(),
+  favourite: z.boolean().default(false),
+  downloaded: z.boolean().default(false),
+  downloadedAt: z.number().nullable().default(null),
+  sizeBytes: z.number().min(0).default(0),
+  updatedAt: z.number(),
+});
+export type ExerciseAsset = z.infer<typeof ExerciseAsset>;
