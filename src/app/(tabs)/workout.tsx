@@ -337,7 +337,9 @@ function Library() {
       <Group>
         <ListItem icon="barbell-outline" title="Home equipment" subtitle="What you own and which exercises it allows" onPress={() => router.push("/equipment")} />
         <ListItem icon="scan-outline" title="Form assistant (experimental)" subtitle="Camera rep counter for 6 exercises; nothing is recorded" onPress={() => router.push("/form-assistant")} />
-        <ListItem icon="library-outline" title="Exercise library" subtitle="Search, favourites, save offline" onPress={() => router.push("/exercise-library")} />
+        <ListItem icon="library-outline" title="Exercise library" subtitle="Demonstrations, muscle maps, search, favourites" onPress={() => router.push("/exercise-library")} />
+        <ListItem icon="cloud-download-outline" title="Download manager" subtitle="Offline videos, storage, missing videos" onPress={() => router.push("/media-downloads")} />
+        <ListItem icon="videocam-outline" title="Video and voice settings" subtitle="Autoplay, speed, voice guidance (English/Tamil)" onPress={() => router.push("/media-settings")} />
         <ListItem icon="cloud-download-outline" title="Video downloads" subtitle="Offline clips, import, voice and video settings" onPress={() => router.push("/media-downloads")} />
       </Group>
       {groups.map(([k, l]) => {

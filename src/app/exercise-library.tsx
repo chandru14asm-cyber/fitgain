@@ -14,6 +14,8 @@ import { run, toast } from "@/state/ui";
 import { Badge, Bar, Button, Card, Chip, Empty, Group, ListItem, Note, Row, Screen, Segmented, T } from "@/ui/kit";
 import { useColors } from "@/ui/theme";
 import { useEffect } from "react";
+import { personalPicks } from "@/core/media/select";
+import { activeGoals, getPersonalization } from "@/core/personal/store";
 
 const DIFFS: { key: Difficulty | "all"; label: string }[] = [{ key: "all", label: "Any level" }, { key: "beginner", label: "Beginner" }, { key: "intermediate", label: "Intermediate" }, { key: "advanced", label: "Advanced" }];
 
@@ -36,12 +38,20 @@ export default function ExerciseLibrary() {
   const [dl, setDl] = useState(false);
   const [prog, setProg] = useState<DownloadProgress | null>(null);
   const cancel = useRef({ cancelled: false });
-  const d = useLive(async (db) => ({ assets: await db.exerciseAssets.toArray(), gear: await db.equipment.toArray(), gymAccess: (await db.personalization.get("me"))?.workout.location === "gym" }), []);
+  const d = useLive(async (db) => {
+    const [assets, gear, per, plan, goals] = await Promise.all([db.exerciseAssets.toArray(), db.equipment.toArray(), getPersonalization(db), db.workoutPlan.toArray(), activeGoals(db)]);
+    const limitations = [...per.fitness.limitations, ...(per.health.consentAt ? [...per.health.injuries, per.health.exerciseRestrictions] : [])].filter(Boolean);
+    const picks = personalPicks({ equipment: gear, location: per.workout.location, experience: per.fitness.experience, goals: goals.map((g) => g.kind), limitations, avoids: per.workout.avoids, enjoys: per.workout.enjoys, plan }).picks;
+    return { assets, gear, gymAccess: per.workout.location === "gym", rank: new Map(picks.map((p, i) => [p.exercise.id, i])) };
+  }, []);
   // After a restore or a system clean-up, make the "downloaded" flags match the files on the phone.
   useEffect(() => { reconcileDownloads(getDB(), assetIO).catch(() => {}); }, []);
   const assets = useMemo(() => new Map((d?.assets ?? []).map((a) => [a.id, a])), [d]);
   const list = useMemo(() => filterLibrary({ query: q, category: cat, difficulty: diff, location: loc, objective: obj, equipment: gearKey, availableOnly: mine, gear: d?.gear, gymAccess: d?.gymAccess, favouritesOnly: favs, downloadedOnly: dl, assets })
-    .filter((e) => muscle === "all" || groupsOf(e).includes(muscle)), [q, cat, diff, muscle, loc, obj, gearKey, mine, favs, dl, d, assets]);
+    .filter((e) => muscle === "all" || groupsOf(e).includes(muscle))
+    // "For you": only exercises that suit your equipment, place, level, limitations and dislikes, best first
+    .filter((e) => !mine || d?.rank.has(e.id))
+    .sort((a, b) => (mine ? (d?.rank.get(a.id) ?? 999) - (d?.rank.get(b.id) ?? 999) : 0)), [q, cat, diff, muscle, loc, obj, gearKey, mine, favs, dl, d, assets]);
   if (!d) return null;
   const st = storageSummary(d.assets);
 
@@ -85,7 +95,7 @@ export default function ExerciseLibrary() {
       </View>
       <Segmented scroll value={cat} onChange={setCat} options={[{ key: "all", label: "All" }, ...LIB_CATEGORIES.map((k) => ({ key: k, label: CATEGORY_LABEL[k] }))]} />
       <Row gap={6} wrap>
-        <Chip label="For you (my equipment)" icon="barbell-outline" on={mine} onPress={() => setMine(!mine)} />
+        <Chip label="For you" icon="barbell-outline" on={mine} onPress={() => setMine(!mine)} />
         <Chip label="Favourites" icon="heart" on={favs} onPress={() => setFavs(!favs)} />
         <Chip label="Saved offline" icon="cloud-done-outline" on={dl} onPress={() => setDl(!dl)} />
       </Row>
