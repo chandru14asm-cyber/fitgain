@@ -29,6 +29,9 @@ export default function ProgressTab() {
         <Chip icon="body" label="Measurements" onPress={() => router.push("/measurements")} />
         <Chip icon="bulb" label="Insights" onPress={() => router.push("/insights")} />
         <Chip icon="document-text" label="Reports" onPress={() => router.push("/reports")} />
+        <Chip icon="body-outline" label="Body map" onPress={() => router.push("/body-map")} />
+        <Chip icon="flag-outline" label="Goals" onPress={() => router.push("/goals")} />
+        <Chip icon="journal-outline" label="Journal" onPress={() => router.push("/journal")} />
       </ScrollView>
       <Segmented<Tab> value={tab} onChange={setTab} options={[{ key: "weight", label: "Weight" }, { key: "charts", label: "Charts" }, { key: "streaks", label: "Streaks" }, { key: "body", label: "Body" }]} />
       {tab === "weight" && <WeightView />}

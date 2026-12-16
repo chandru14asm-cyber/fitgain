@@ -232,6 +232,14 @@ function App() {
           <Stack.Screen name="weekly-planner" options={{ title: "Plan next week" }} />
           <Stack.Screen name="modes" options={{ title: "Travel, busy & recovery" }} />
           <Stack.Screen name="cook/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
+          <Stack.Screen name="journal" options={{ title: "Fitness journal" }} />
+          <Stack.Screen name="journal-edit" options={{ presentation: "modal", title: "Journal entry" }} />
+          <Stack.Screen name="goals" options={{ title: "My goals" }} />
+          <Stack.Screen name="goal-edit" options={{ presentation: "modal", title: "Goal" }} />
+          <Stack.Screen name="body-map" options={{ title: "Body progress map" }} />
+          <Stack.Screen name="plan-history" options={{ title: "Plan history" }} />
+          <Stack.Screen name="plan-compare" options={{ title: "Compare plans" }} />
+          <Stack.Screen name="data-quality" options={{ title: "Data correction" }} />
           <Stack.Screen name="eat-now" options={{ title: "What should I eat now?" }} />
           <Stack.Screen name="weekly-plan" options={{ title: "Weekly meal plan" }} />
           <Stack.Screen name="template/[id]" options={{ title: "Edit planned meal" }} />

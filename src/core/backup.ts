@@ -3,6 +3,7 @@ import type { FitGainDB } from "./db";
 import { ALL_TABLES } from "./db";
 import type { ProgressPhoto } from "./types";
 import * as T from "./types";
+import * as T3 from "./types3";
 import { Profile, Targets } from "./types";
 
 /** Zod schema per table: every row of a backup is validated before anything is replaced. */
@@ -15,6 +16,7 @@ const ROW_SCHEMAS: Partial<Record<string, z.ZodType>> = {
   reminders: T.Reminder, recommendations: T.Recommendation, weeklyReports: T.WeeklyReportRecord,
   mealPresets: T.MealPreset, equipment: T.Equipment, assistantLog: T.AssistantEntry,
   modes: T.LifeMode, planVersions: T.PlanVersion,
+  journal: T3.JournalEntry, goals: T3.Goal, corrections: T3.CorrectionRecord,
 };
 
 export const BACKUP_FORMAT = "fitgain-backup";
