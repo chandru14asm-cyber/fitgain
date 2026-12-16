@@ -28,14 +28,16 @@ export async function loadGrocery(db: FitGainDB, period: GroceryPeriod, today: s
   const prices = new Map(pricesA.map((p) => [p.foodId, p]));
   const inventory = new Map(invA.map((i) => [i.foodId, i]));
   const extras = ((extrasM?.value as { foodId: string; servings: number; addedAt: number }[] | undefined) ?? []).filter((x) => x.addedAt > Date.now() - 7 * 86400000);
-  const needs = needsForMeals(meals, foods, recipes);
+  // the plan is for one person; cooking for more people scales the shopping (Personalization → household servings)
+  const servings = (await db.personalization.get("me"))?.food.householdServings ?? 1;
+  const needs = needsForMeals(meals, foods, recipes).map((n) => (servings > 1 ? { ...n, grams: n.grams * servings } : n));
   if (period === "week") for (const x of extras) { const f = foods.get(x.foodId); if (f) needs.push(...expandToRaw(f.id, x.servings * (f.unitGrams.serving ?? 0), foods, recipes)); }
   const rows = buildGroceryList(needs, foods, prices, inventory, { useInventory });
   const ws = weekStart(today);
   const spent = (from: string, to: string) => purchases.filter((p) => p.date >= from && p.date <= to).reduce((a, p) => a + p.amount, 0);
   const stockedAtM = await db.meta.get("stockedAt");
   return {
-    rows, prices, extras, start: dates[0], foods, inventory,
+    rows, prices, extras, start: dates[0], foods, inventory, servings,
     stockedAt: (stockedAtM?.value as Record<string, number> | undefined) ?? {},
     days: dates.length,
     checks: new Map(checksA.map((c) => [c.id, c])),

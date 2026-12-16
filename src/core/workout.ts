@@ -245,7 +245,7 @@ export function progressionAdvice(inp: ProgressionInput): ProgressionAdvice {
   }
   if (e.usesDumbbells) {
     return { ...base, action: "heavier_dumbbells", title: "Your dumbbells are no longer enough",
-      reason: `With ${inp.dumbbellKg} kg dumbbells you have used up reps, tempo, sets and harder variations. Consider an adjustable dumbbell set (e.g. up to 10–12.5 kg) when you are ready to buy one.` };
+      reason: `With ${inp.dumbbellKg} kg dumbbells you have used up reps, tempo, sets and harder variations. If you have heavier weights, add them in Equipment; otherwise heavier or adjustable dumbbells are the next step when you're ready.` };
   }
   return { ...base, action: "hold", title: "Maintain", reason: "No further progression rule applies." };
 }

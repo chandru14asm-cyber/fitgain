@@ -34,7 +34,7 @@ export default function TargetsScreen() {
   }, "Targets saved from today");
   return (
     <Screen>
-      <Note icon="information-circle-outline">These are estimated starting targets for healthy weight gain, not medically established requirements. Adjust them with your weight trend or with advice from a doctor or registered dietitian. Changes apply from today; past days keep their old targets.</Note>
+      <Note icon="information-circle-outline">These are estimated targets for your goals, not medically established requirements. Adjust them with your progress, or set them with a doctor or registered dietitian. Changes apply from today; past days keep their old targets.</Note>
       <Card style={{ gap: 10 }}>
         <Row wrap gap={10}>
           {FIELDS.map(([k, l, u]) => (

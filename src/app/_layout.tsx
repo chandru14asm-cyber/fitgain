@@ -162,7 +162,7 @@ function App() {
       const today = todayKey();
       const touches = (...xs: string[]) => xs.some((x) => tables.has(x));
       if (touches("meta")) getNotifSettings(db).then((s) => useUI.setState({ hapticsOn: s.haptics })).catch(() => {});
-      if (Platform.OS !== "web" && touches("mealLogs", "water", "weights", "workoutSessions", "reminders", "mealTemplates", "targets", "preferences", "meta", "workoutPlan")) {
+      if (Platform.OS !== "web" && touches("mealLogs", "water", "weights", "workoutSessions", "reminders", "mealTemplates", "targets", "preferences", "meta", "workoutPlan", "fitGoals", "fitPhases", "personalization", "profile")) {
         await syncReminders(db).catch((e) => console.warn("reminders", e));
       }
       if (touches("mealLogs", "workoutSessions", "setLogs", "weights", "meta", "water", "sleep")) await checkAchievements(db, today).catch((e) => console.warn("achievements", e));

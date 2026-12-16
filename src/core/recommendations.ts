@@ -5,6 +5,7 @@ import { dayNutrients } from "./mealLog";
 import { avg7, dailyWeights } from "./analytics";
 import { addDays, rangeKeys, uid } from "./time";
 import { round } from "./nutrition";
+import { LEGACY_FOCUS, type GoalFocus } from "./personal/goalFocus";
 
 /**
  * Transparent rule-based recommendations. Each one states the data behind it.
@@ -16,24 +17,42 @@ export interface Rec extends Omit<Recommendation, "id" | "status" | "createdAt" 
   action?: { type: "increase_kcal"; kcal: number } | { type: "review_kcal" };
 }
 
-export const ADDITION_IDEAS_150_250 = [
-  "1 banana + 150 ml milk (≈190 kcal, 6 g protein)",
-  "30 g roasted peanuts (≈170 kcal, 7 g protein)",
-  "1 extra chapati with 1 tsp ghee (≈165 kcal)",
-  "1 tsp ghee on rice + 1 banana (≈150 kcal)",
-  "Ragi banana porridge instead of plain milk at bedtime (+≈200 kcal)",
+/** Food ideas, tagged with what they contain so a suggestion never names a food the person's diet or allergies exclude. */
+type Idea = { text: string; classes: ("plant" | "dairy" | "egg")[]; allergens: string[] };
+const ADDITIONS: Idea[] = [
+  { text: "1 banana + 150 ml milk (≈190 kcal, 6 g protein)", classes: ["plant", "dairy"], allergens: ["milk"] },
+  { text: "30 g roasted peanuts (≈170 kcal, 7 g protein)", classes: ["plant"], allergens: ["peanut"] },
+  { text: "1 extra chapati with 1 tsp ghee (≈165 kcal)", classes: ["plant", "dairy"], allergens: ["wheat", "milk"] },
+  { text: "1 tsp ghee on rice + 1 banana (≈150 kcal)", classes: ["plant", "dairy"], allergens: ["milk"] },
+  { text: "Ragi banana porridge instead of plain milk at bedtime (+≈200 kcal)", classes: ["plant", "dairy"], allergens: ["milk"] },
+  { text: "1 extra chapati with 1 tsp oil (≈150 kcal)", classes: ["plant"], allergens: ["wheat"] },
+  { text: "1 banana + 2 dates (≈160 kcal)", classes: ["plant"], allergens: [] },
 ];
-export const PROTEIN_IDEAS = [
-  "2 boiled eggs ≈ 13 g protein",
-  "40 g dry soya chunks (curry) ≈ 21 g protein",
-  "1 cup chickpea or green gram sundal ≈ 13–15 g protein",
-  "250 ml milk ≈ 7.5 g protein; 200 g curd ≈ 6 g",
-  "100 g paneer ≈ 19 g protein (pricier)",
-  "30 g peanuts ≈ 7 g protein",
+const PROTEINS: Idea[] = [
+  { text: "2 boiled eggs ≈ 13 g protein", classes: ["egg"], allergens: ["egg"] },
+  { text: "40 g dry soya chunks (curry) ≈ 21 g protein", classes: ["plant"], allergens: ["soy"] },
+  { text: "1 cup chickpea or green gram sundal ≈ 13–15 g protein", classes: ["plant"], allergens: [] },
+  { text: "250 ml milk ≈ 7.5 g protein; 200 g curd ≈ 6 g", classes: ["dairy"], allergens: ["milk"] },
+  { text: "100 g paneer ≈ 19 g protein (pricier)", classes: ["dairy"], allergens: ["milk"] },
+  { text: "30 g peanuts ≈ 7 g protein", classes: ["plant"], allergens: ["peanut"] },
+  { text: "1 cup cooked dal ≈ 9 g protein", classes: ["plant"], allergens: [] },
 ];
+const fits = (f: GoalFocus) => (i: Idea) => (!f.dietClasses || i.classes.every((c) => f.dietClasses!.includes(c))) && !i.allergens.some((a) => f.allergens.includes(a));
+export const ideasFor = (f: GoalFocus) => ({ additions: ADDITIONS.filter(fits(f)).map((i) => i.text), protein: PROTEINS.filter(fits(f)).map((i) => i.text) });
+/** Ideas for the original profile (kept for existing screens). */
+export const ADDITION_IDEAS_150_250 = ADDITIONS.slice(0, 5).map((i) => i.text);
+export const PROTEIN_IDEAS = PROTEINS.slice(0, 6).map((i) => i.text);
 
+/**
+ * Rules follow the active profile's goals (`data.focus`): weight-gain advice is
+ * only given when weight gain is a goal, and so on. Missing logs are never read
+ * as "not done": a rule either asks for more logging or says nothing.
+ */
 export function evaluate(data: RangeData, today: string, symptoms: BodyMeasurement[] = []): Rec[] {
   const recs: Rec[] = [];
+  const focus = data.focus ?? LEGACY_FOCUS;
+  const ideas = ideasFor(focus);
+  const gainGoal = focus.weight === "gain";
   const daily = dailyWeights(data.weights);
   const tNow: Targets = targetsFor(data.targets, today);
 
@@ -61,8 +80,8 @@ export function evaluate(data: RangeData, today: string, symptoms: BodyMeasureme
   const g1 = a0 !== null && a1 !== null ? a0 - a1 : null;
   const g2 = a1 !== null && a2 !== null ? a1 - a2 : null;
 
-  // Rule 1: plateau
-  if (g1 !== null && g2 !== null && g1 <= 0.05 && g2 <= 0.05 && g1 > -0.3 && g2 > -0.3) {
+  // Rule 1: plateau (only when gaining weight is a goal)
+  if (gainGoal && g1 !== null && g2 !== null && g1 <= 0.05 && g2 <= 0.05 && g1 > -0.3 && g2 > -0.3) {
     if (!loggingComplete) {
       recs.push({
         ruleId: "plateau_incomplete", severity: "info", title: "Weight is flat – log more to get advice",
@@ -81,7 +100,7 @@ export function evaluate(data: RangeData, today: string, symptoms: BodyMeasureme
       recs.push({
         ruleId: "plateau_increase", severity: "action", title: "Consider +150–250 kcal per day",
         reason: `Two weeks without an increase in the 7-day average (${round(g2 * 1000, 0)} g, ${round(g1 * 1000, 0)} g) while eating ${kcalAvg ? Math.round(kcalAvg) : "?"} kcal/day with complete logging.`,
-        suggestion: `Add one of: ${ADDITION_IDEAS_150_250.slice(0, 3).join("; ")}. You can apply a +200 kcal target change below – only if you approve.`,
+        suggestion: `${ideas.additions.length ? `Add one of: ${ideas.additions.slice(0, 3).join("; ")}. ` : ""}You can apply a +200 kcal target change below – only if you approve.`,
         data: { g1, g2, kcalAvg }, action: { type: "increase_kcal", kcal: 200 },
       });
     }
@@ -93,14 +112,14 @@ export function evaluate(data: RangeData, today: string, symptoms: BodyMeasureme
     recs.push({
       ruleId: "protein_low", severity: "action", title: "Protein is below target on most days",
       reason: `${lowProtDays} of ${lw.length} logged days were under 90 % of ${tNow.protein} g (average ${protAvg ? Math.round(protAvg) : "?"} g).`,
-      suggestion: `Affordable options: ${PROTEIN_IDEAS.slice(0, 4).join("; ")}.`,
+      suggestion: ideas.protein.length ? `Options that fit your food settings: ${ideas.protein.slice(0, 4).join("; ")}.` : "Look at the protein-rich foods allowed in your food settings (Food preferences).",
       data: { lowProtDays, loggedDays: lw.length, protAvg },
     });
   }
 
-  // Rule 3: gaining faster than target
+  // Rule 3: gaining faster than target (weight-gain goal with a set range)
   const maxKg = tNow.weeklyGainMaxG / 1000;
-  if (g1 !== null && g2 !== null && g1 > maxKg && g2 > maxKg) {
+  if (gainGoal && maxKg > 0 && g1 !== null && g2 !== null && g1 > maxKg && g2 > maxKg) {
     recs.push({
       ruleId: "gain_fast", severity: "action", title: "Gaining faster than your target range",
       reason: `7-day average rose ${round(g2 * 1000, 0)} g and ${round(g1 * 1000, 0)} g in the last two weeks, above your ${tNow.weeklyGainMaxG} g/week upper limit.`,
@@ -109,12 +128,22 @@ export function evaluate(data: RangeData, today: string, symptoms: BodyMeasureme
     });
   }
 
-  // Rule 4: unintended loss
-  if (g1 !== null && g1 <= -0.3 && (g2 === null || g2 <= 0)) {
+  // Rule 4: unintended loss (not for a weight-management goal: see rule 4b)
+  if (focus.weight !== "loss" && g1 !== null && g1 <= -0.3 && (g2 === null || g2 <= 0)) {
     recs.push({
       ruleId: "weight_loss", severity: "health", title: "Weight is going down",
-      reason: `The 7-day average fell ${round(Math.abs(g1) * 1000, 0)} g in the last week${g2 !== null ? ` after ${round(g2 * 1000, 0)} g the week before` : ""}, while your goal is to gain.`,
+      reason: `The 7-day average fell ${round(Math.abs(g1) * 1000, 0)} g in the last week${g2 !== null ? ` after ${round(g2 * 1000, 0)} g the week before` : ""}${gainGoal ? ", while your goal is to gain" : focus.weight === "maintain" ? ", while your goal is to keep your weight steady" : ""}.`,
       suggestion: "If this is unintentional, or you also have loss of appetite, fatigue, digestive problems or illness, please consult a qualified doctor or registered dietitian.",
+      data: { g1, g2 },
+    });
+  }
+
+  // Rule 4b: weight management – losing quickly is not the aim
+  if (focus.weight === "loss" && a0 !== null && g1 !== null && g2 !== null && g1 < -0.01 * a0 && g2 < -0.01 * a0) {
+    recs.push({
+      ruleId: "loss_fast", severity: "health", title: "Weight is dropping quickly",
+      reason: `The 7-day average fell ${round(Math.abs(g2) * 1000, 0)} g and then ${round(Math.abs(g1) * 1000, 0)} g, more than 1 % of your weight each week.`,
+      suggestion: "Slower change is easier to keep. Make sure you are eating enough, and talk to a doctor or registered dietitian if the loss isn't intended or you feel unwell.",
       data: { g1, g2 },
     });
   }
@@ -139,19 +168,20 @@ export function evaluate(data: RangeData, today: string, symptoms: BodyMeasureme
       recs.push({
         ruleId: "sleep_low", severity: "info", title: "Sleep is short for recovery",
         reason: `Average ${avg.toFixed(1)} h over ${sleeps.length} logged nights (target ${tNow.sleepHours} h).`,
-        suggestion: "Keep a fixed bedtime, avoid screens 30 minutes before bed, and keep the bedtime milk. Hold workout progression until sleep improves.",
+        suggestion: "Keep a fixed bedtime and avoid screens 30 minutes before bed. Hold workout progression until sleep improves.",
         data: { avg },
       });
     }
   }
 
-  // Rule 7: workouts
+  // Rule 7: workouts (only where strength training is part of the goals; a missing log is not a missed session)
   const strength = lastWeek.filter((d) => (data.sessions.get(d) ?? []).some((s) => s.type === "strength" && s.status === "completed")).length;
-  if (lw.length >= 3 && strength < tNow.strengthDaysPerWeek) {
+  const anyWorkoutLogged = lastWeek.some((d) => (data.sessions.get(d) ?? []).length > 0);
+  if (focus.strength && anyWorkoutLogged && strength < tNow.strengthDaysPerWeek) {
     recs.push({
-      ruleId: "workouts_low", severity: "info", title: "Fewer strength sessions than planned",
-      reason: `${strength} of ${tNow.strengthDaysPerWeek} planned strength sessions completed in the last 7 days.`,
-      suggestion: "Muscle gain needs regular training alongside food. Use beginner mode on busy days – a short session still counts.",
+      ruleId: "workouts_low", severity: "info", title: "Fewer strength sessions logged than planned",
+      reason: `${strength} of ${tNow.strengthDaysPerWeek} planned strength sessions are logged as done in the last 7 days. If you trained without logging it, log it so this stays accurate.`,
+      suggestion: `${focus.weight === "gain" || focus.kinds.includes("muscle") ? "Building muscle needs regular training alongside food. " : "Regular sessions keep strength improving. "}Use beginner mode on busy days – a short session still counts.`,
       data: { strength },
     });
   }

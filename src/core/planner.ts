@@ -8,6 +8,7 @@
  * reduces food. Nothing changes until you approve, and approving saves the old
  * and new plan to version history first.
  */
+import { loadGoalFocus } from "./personal/goalFocus";
 import { dietAllow, loadDietContext } from "./diet/engine";
 import type { FitGainDB } from "./db";
 import type { Food, MealTemplate, PlanVersion, WorkoutPlanDay } from "./types";
@@ -114,7 +115,7 @@ export async function draftNextWeek(db: FitGainDB, today = todayKey()): Promise<
     `Eat about ${t.kcal} kcal and ${t.protein} g protein a day`,
     `Drink ${(t.waterMl / 1000).toFixed(1)} L water a day`,
     `${strengthDays} strength workout${strengthDays === 1 ? "" : "s"} (target ${t.strengthDaysPerWeek})`,
-    `Weigh in at least 3 mornings; aim for +${t.weeklyGainMinG}–${t.weeklyGainMaxG} g on the 7-day average`,
+    ...(t.weeklyGainMaxG > 0 ? [`Weigh in at least 3 mornings; aim for +${t.weeklyGainMinG}–${t.weeklyGainMaxG} g on the 7-day average`] : (await loadGoalFocus(db)).weight ? ["Weigh in a few mornings to follow the trend"] : []),
     `Sleep about ${t.sleepHours} hours`,
     ...tips.slice(0, 2),
   ];

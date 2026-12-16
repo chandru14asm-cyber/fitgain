@@ -2,6 +2,7 @@ import type { FitGainDB } from "./db";
 import type { BodyMeasurement, MealLog, SetLog, SleepLog, Targets, WaterLog, WeightRecord, WorkoutDayType, WorkoutPlanDay, WorkoutSession, Purchase } from "./types";
 import { rangeKeys } from "./time";
 import { overridesBetween, resolvePlan } from "./schedule";
+import { loadGoalFocus, type GoalFocus } from "./personal/goalFocus";
 
 export interface RangeData {
   from: string;
@@ -19,6 +20,8 @@ export interface RangeData {
   dayOverrides: Map<string, WorkoutDayType>;
   targets: Targets[];
   materialized: Set<string>;
+  /** the active profile's goals; absent = original weight-gain behaviour */
+  focus?: GoalFocus;
 }
 
 const group = <T extends { date: string }>(xs: T[]) => {
@@ -44,6 +47,7 @@ export async function loadRange(db: FitGainDB, from: string, to: string): Promis
     db.meta.where("key").between(`day:${from}`, `day:${to}￿`).primaryKeys(),
     overridesBetween(db, from, to),
   ]);
+  const focus = await loadGoalFocus(db);
   return {
     from, to,
     meals: group(meals),
@@ -58,6 +62,7 @@ export async function loadRange(db: FitGainDB, from: string, to: string): Promis
     dayOverrides,
     targets,
     materialized: new Set(metaDays.map((k) => String(k).slice(4))),
+    focus,
   };
 }
 

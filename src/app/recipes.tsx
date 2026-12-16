@@ -20,7 +20,7 @@ export default function Recipes() {
   const list = d.recipes.filter((r) => (tab === "collection" ? r.inCollection : tab === "mine" ? r.custom : true)).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <Screen>
-      <Segmented value={tab} onChange={setTab} options={[{ key: "collection", label: "Weight gain" }, { key: "all", label: "All dishes" }, { key: "mine", label: "Mine" }]} />
+      <Segmented value={tab} onChange={setTab} options={[{ key: "collection", label: "Collection" }, { key: "all", label: "All dishes" }, { key: "mine", label: "Mine" }]} />
       <Button icon="construct-outline" kind="secondary" title="Recipe builder & calculator" onPress={() => router.push("/recipe-builder")} />
       {list.length === 0 && <Card><Empty icon="book-outline" title="No recipes yet" body="Use the recipe builder to create one." /></Card>}
       {list.map((r) => {

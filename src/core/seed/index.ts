@@ -101,8 +101,20 @@ const PRICE_SEED: [string, number, PriceEntry["per"]][] = [
   ["banana", 7, "piece"], ["guava", 80, "kg"], ["papaya", 40, "kg"], ["orange", 90, "kg"],
 ];
 
-export function defaultReminders(): Reminder[] {
+/**
+ * Starting reminders. The first user's keep their original names; a new
+ * profile gets plain meal-time names and no weigh-in reminder (weighing is
+ * optional and is switched on only if they choose to track weight).
+ */
+export function defaultReminders(starter: Starter = "original"): Reminder[] {
   const daily = [0, 1, 2, 3, 4, 5, 6];
+  if (starter === "neutral") {
+    const names: Record<string, string> = { morning: "Early morning", breakfast: "Breakfast", midmorning: "Mid-morning snack", lunch: "Lunch", evening: "Evening snack", dinner: "Dinner", bedtime: "Bedtime" };
+    return defaultReminders("original").map((r) =>
+      r.kind === "meal" ? { ...r, label: names[r.id.replace("rem_", "")] ?? r.label }
+        : r.kind === "weight" ? { ...r, label: "Weigh-in", enabled: false }
+          : r);
+  }
   const meal = (slot: keyof typeof SLOT_INFO, label: string): Reminder => ({
     id: `rem_${slot}`, label, kind: "meal", time: SLOT_INFO[slot].time, intervalMin: 0, days: daily,
     enabled: true, snoozedUntil: null, lastFiredKey: null,
@@ -161,7 +173,7 @@ export async function ensureSeeded(db: FitGainDB, starter: Starter = "original")
     await db.exercises.bulkPut(EXERCISES);
     await db.workoutPlan.bulkPut(buildWorkoutPlan());
     await db.prices.bulkPut(PRICE_SEED.map(([foodId, price, per]) => ({ foodId, price, per, estimated: true, updatedAt: now })));
-    await db.reminders.bulkPut(defaultReminders());
+    await db.reminders.bulkPut(defaultReminders(starter));
     await db.meta.put({ key: "seedVersion", value: SEED_VERSION });
     await db.meta.put({ key: "starter", value: starter });
   });

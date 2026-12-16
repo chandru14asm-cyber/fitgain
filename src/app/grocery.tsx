@@ -57,6 +57,7 @@ export default function Grocery() {
   return (
     <Screen>
       <Segmented<GroceryPeriod> value={period} onChange={setPeriod} options={[{ key: "today", label: "Today" }, { key: "tomorrow", label: "Tomorrow" }, { key: "week", label: "Next 7 days" }]} />
+      {d.servings > 1 && <Note icon="people-outline">Quantities are for {d.servings} people (household servings in your personal settings).</Note>}
       <Row gap={10}>
         <Stat label="Still to buy" value={inr(remainingCost)} sub={`${remaining.length} items`} />
         <Stat label="List estimate" value={inr(total)} sub={`≈ ${inr(monthlyEst)} / month`} />

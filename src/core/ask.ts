@@ -27,6 +27,8 @@ import { describeGear, eligibility, EQUIPMENT_LABEL, planGaps, saveEquipment } f
 import { SLOT_INFO } from "./seed/mealPlan";
 import { MODE_INFO, startMode } from "./modes";
 import { confirmFood, FOOD_EXAMPLES, parseFoodCommand, respondFood, type FoodIntent, type FoodParsed } from "./diet/askFood";
+import { confirmPersonal, parsePersonalCommand, PERSONAL_EXAMPLES, respondPersonal, type PersonalIntent, type PersonalParsed } from "./personal/askPersonal";
+import { loadGoalFocus } from "./personal/goalFocus";
 
 /** Optional, off by default. Would only be called after the user enables it and approves what is sent. */
 export interface AssistantProvider { name: string; ask(question: string, context: string): Promise<string> }
@@ -35,7 +37,7 @@ export type Intent =
   | "help" | "today" | "next_meal" | "workout_day" | "week_schedule" | "set_day" | "missed_workout"
   | "water_status" | "add_water" | "log_weight" | "weight_trend" | "grocery_cost" | "grocery_list"
   | "protein_plan" | "mark_meal" | "log_preset" | "equipment" | "add_equipment" | "streak" | "sleep" | "start_mode" | "unknown"
-  | FoodIntent;
+  | FoodIntent | PersonalIntent;
 
 export interface Parsed { intent: Intent; args: Record<string, unknown> }
 
@@ -44,6 +46,7 @@ export const EXAMPLES: { group: string; items: string[] }[] = [
   { group: "Workout", items: ["What is my workout tomorrow?", "Make Saturday a rest day", "Change Friday to a run", "I missed my workout yesterday", "Show this week's schedule"] },
   { group: "Progress", items: ["How is my weight trend?", "Log weight 62.4 kg", "What's my streak?", "How did I sleep?"] },
   { group: "Food choices", items: FOOD_EXAMPLES },
+  { group: "About you", items: PERSONAL_EXAMPLES },
   { group: "Grocery", items: ["How much will groceries cost this week?", "What do I need to buy?"] },
   { group: "Modes", items: ["I'm travelling until Sunday", "Busy days until Friday", "I'm sick, rest until tomorrow"] },
   { group: "Home", items: ["Add 500 ml water", "What can I do with my equipment?", "Add a 10 kg kettlebell"] },
@@ -98,6 +101,8 @@ export function parseCommand(input: string, today: string, presets: Pick<MealPre
   const has = (re: RegExp) => re.test(t);
 
   if (!t.trim() || has(/^\s*(help|\?|what can you do|commands)\b/)) return { intent: "help", args: {} };
+  const me = parsePersonalCommand(t);
+  if (me) return me;
   const food = parseFoodCommand(t, today, date);
   if (food) return food;
 
@@ -198,6 +203,10 @@ export async function respond(db: FitGainDB, parsed: Parsed, now = new Date()): 
   const a = parsed.args;
   const out = (answer: string, reasoning: string[] = [], proposal: Reply["proposal"] = null): Reply => ({ intent: parsed.intent, answer, reasoning, proposal });
 
+  if (parsed.intent.startsWith("me_")) {
+    const r = await respondPersonal(db, parsed as PersonalParsed, today);
+    return out(r.answer, r.reasoning, r.proposal);
+  }
   if (parsed.intent.startsWith("food_")) {
     const r = await respondFood(db, parsed as FoodParsed, today);
     return out(r.answer, r.reasoning, r.proposal);
@@ -294,6 +303,11 @@ export async function respond(db: FitGainDB, parsed: Parsed, now = new Date()): 
       const reasoning = [`${daily.size} days with a weigh-in.`, "Trend uses 7-day averages (at least 3 weigh-ins) because daily weight swings with water and food."];
       if (avg === null || wk === null) return out(`Latest: ${last.kg} kg on ${formatDay(last.date)}. I need at least 3 weigh-ins in each of the last two weeks for a trend.`, reasoning);
       const g = Math.round(wk * 1000);
+      const focus = await loadGoalFocus(db);
+      // only compare against a gain range when gaining weight is a goal and a range is set
+      if (focus.weight !== "gain" || t.weeklyGainMaxG <= 0) {
+        return out(`7-day average ${r1(avg)} kg, ${g >= 0 ? "+" : ""}${g} g versus the week before.${focus.weight === "maintain" ? (Math.abs(g) <= 250 ? " That's steady." : " That's a bigger change than usual; check again next week, as water and salt cause swings.") : ""}`, reasoning);
+      }
       const verdict = g < t.weeklyGainMinG ? "slower than your target range" : g > t.weeklyGainMaxG ? "faster than your target range" : "inside your target range";
       return out(`7-day average ${r1(avg)} kg, ${g >= 0 ? "+" : ""}${g} g versus the week before, which is ${verdict} (${t.weeklyGainMinG}–${t.weeklyGainMaxG} g a week).`, reasoning);
     }
@@ -461,6 +475,7 @@ export async function confirmEntry(db: FitGainDB, id: string): Promise<Assistant
       break;
     default:
       if (action.startsWith("food_")) { snapshots = await confirmFood(db, action, args, (k, fn) => tracked(db, k, fn)); break; }
+      if (action.startsWith("me_")) { snapshots = await confirmPersonal(db, action, args, (k, fn) => tracked(db, k, fn)); break; }
       throw new Error(`Unknown action ${action}`);
   }
   const next: AssistantEntry = { ...e, status: "applied", snapshots, appliedAt: Date.now() };

@@ -110,7 +110,7 @@ export function planNotifications(inp: PlanInput): PlannedNotif[] {
           const what = w.type === "strength" ? "Today's strength workout is ready" : w.type === "run" ? "Easy run today" : `${w.title} today`;
           push({ id: `n:${day.date}:${r.id}`, date: day.date, hm: r.time, category: "workout", actions: "workout",
             url: w.type === "strength" ? "/workout-session" : "/workout", title: what,
-            body: w.type === "strength" ? "About 40 minutes with your dumbbells. Warm up first." : "Keep it easy. You should be able to talk." });
+            body: w.type === "strength" ? "Warm up first. Today's exercises and weights are in the Workout tab." : w.type === "run" ? "Keep it easy. You should be able to talk." : "Open FitGain for today's session." });
           break;
         }
         case "weight": {

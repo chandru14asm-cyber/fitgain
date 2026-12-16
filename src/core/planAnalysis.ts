@@ -54,7 +54,9 @@ export function analysePlanDay(weekday: number, templates: MealTemplate[], foods
   };
   if (proteinStatus === "below") for (const a of PROTEIN_ADDONS) if (protGap > 0) add(a);
   if (kcalStatus === "below") for (const a of KCAL_ADDONS) if (kcalGap > t.kcal * 0.03) add(a);
-  if (kcalStatus === "above") notes.push(`Planned food is ${Math.round(totals.kcal - t.kcal)} kcal above the ${t.kcal} kcal target. That supports gain, but if weight rises faster than ${t.weeklyGainMaxG} g/week, trim oil or one chapati.`);
+  if (kcalStatus === "above") notes.push(t.weeklyGainMaxG > 0
+    ? `Planned food is ${Math.round(totals.kcal - t.kcal)} kcal above the ${t.kcal} kcal target. That supports gain, but if weight rises faster than ${t.weeklyGainMaxG} g/week, trim oil or one chapati.`
+    : `Planned food is ${Math.round(totals.kcal - t.kcal)} kcal above the ${t.kcal} kcal target. Smaller portions of oil or grains bring it closer.`);
   if (totals.fibre > t.fibreMax) notes.push(`Fibre is estimated at ${Math.round(totals.fibre)} g, above ${t.fibreMax} g (IFCT reports total dietary fibre, which reads higher than older tables). If you feel too full or bloated, soak and cook pulses well and spread them across the day.`);
   return { weekday, totals, kcalStatus, proteinStatus, additions, notes };
 }
