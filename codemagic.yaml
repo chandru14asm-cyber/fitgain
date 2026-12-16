@@ -34,3 +34,24 @@ workflows:
           ls -la FitGain-unsigned.ipa
     artifacts:
       - FitGain-unsigned.ipa
+
+  android-apk:
+    name: Android APK
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22
+      java: 17
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Tests
+        script: npm test
+      - name: Generate Android project
+        script: npx expo prebuild --platform android --no-install
+      - name: Build APK (signed with the debug key; for personal install only)
+        script: cd android && ./gradlew assembleRelease --no-daemon
+      - name: Rename
+        script: cp android/app/build/outputs/apk/release/app-release.apk FitGain-android.apk
+    artifacts:
+      - FitGain-android.apk
