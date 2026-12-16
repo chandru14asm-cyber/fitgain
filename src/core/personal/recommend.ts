@@ -92,10 +92,12 @@ export async function recommendNutrition(db: FitGainDB, today = todayKey()): Pro
 export async function recommendWorkout(db: FitGainDB, today = todayKey()): Promise<{ result: WorkoutResult; current: WorkoutPlanDay[]; basis: PersonalBasis }> {
   const b = await personalBasis(db, today);
   const [equipment, exercises, current] = await Promise.all([db.equipment.toArray(), db.exercises.toArray(), db.workoutPlan.toArray()]);
+  // No training days saved yet (e.g. the original profile): use the strength days of the plan you follow now.
+  const days = b.per.workout.days.length ? b.per.workout.days : current.filter((d) => d.type === "strength").map((d) => d.weekday);
   const result = generateWorkoutPlan({
     asOf: today, age: b.age, heightCm: b.heightCm, weightKg: b.weightKg,
     experience: b.per.fitness.experience, goals: b.goals,
-    location: b.per.workout.location, days: b.per.workout.days, restDays: b.per.lifestyle.restDays,
+    location: b.per.workout.location, days, restDays: b.per.lifestyle.restDays,
     maxMinutes: b.per.workout.maxMinutes, styles: b.per.workout.styles,
     enjoys: b.per.workout.enjoys, avoids: b.per.workout.avoids, limitations: b.limitations,
     health: b.per.health, equipment, exercises,

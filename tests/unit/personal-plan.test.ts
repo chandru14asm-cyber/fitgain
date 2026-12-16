@@ -74,6 +74,20 @@ describe("your personal plan (engines wired to your records)", () => {
   });
 });
 
+describe("original profile without saved training days", () => {
+  it("keeps the strength days of the plan you follow now", async () => {
+    const db = await freshDB();
+    const prof = (await db.profile.get("me"))!;
+    await db.profile.put({ ...prof, age: 30, gender: "male", activityLevel: "moderate" });
+    await applyGoalSelection(db, [{ kind: "healthy_weight_gain", role: "primary" }], 1000, TODAY);
+    const nowDays = (await db.workoutPlan.toArray()).filter((d) => d.type === "strength").map((d) => d.weekday).sort();
+    const { result } = await recommendWorkout(db, TODAY);
+    const got = result.plan!.days.filter((d) => d.type === "strength").map((d) => d.weekday).sort();
+    expect(got.every((d) => nowDays.includes(d))).toBe(true);
+    expect(result.assumptions.join(" ")).not.toMatch(/No training days were chosen/);
+  });
+});
+
 describe("gym machines need gym access", () => {
   const press = { id: "x", equipment: "Gym leg press machine", usesDumbbells: false, alternatives: [] } as unknown as Exercise;
   const db5: Equipment = { id: "g1", type: "dumbbell", name: "5 kg dumbbells", weightKg: 5, quantity: 2, active: true, createdAt: 1 } as Equipment;
