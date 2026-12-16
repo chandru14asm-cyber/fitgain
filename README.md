@@ -298,3 +298,26 @@ Safety defaults: existing installs keep the eggetarian default; meat, fish, seaf
 Checks: 190 unit tests (including the 8 required validation checks in `tests/unit/food-prefs-safety.test.ts`), strict TypeScript, web preview of every new screen with no page errors, signed 64-bit Android APK. Not tested on a real phone. iOS needs a new Codemagic build.
 
 Rollback: branch `checkpoint-pre-food-preferences` (814ae1e) is the app before this upgrade. Database migrations v7 only add tables, so data stays readable.
+
+## FitGain 2.0: profiles and personalization (version 2.2.0, build 22)
+
+Rollback point: GitHub branch `checkpoint-pre-multiuser` (the 2.1.0 code). Design notes: `docs/multiuser-audit.md`, engine methods and sources: `docs/personalization-methods.md`, dashboard and journey: `docs/dashboard-journey.md`.
+
+What changed:
+- **Profiles on one phone** (More → Profiles). Each profile has its own database file, photos, reminders and backups. Your existing data became the owner profile in place: nothing was copied, rewritten or deleted. New profiles start empty with a 10-step setup; one guest profile is allowed. There is no sign-in or cloud sync, because that needs a server, which was not approved.
+- **Setup wizard and goals** (`src/ui/onboarding/`, `src/core/personal/onboarding.ts`, `goals.ts`): 15 fitness goals with one main goal, conflicts explained, a preview before anything is saved, Personalization hub with impact cards that never change plans by themselves.
+- **Engines** (`src/core/personal/safety.ts`, `nutritionEngine.ts`, `workoutEngine.ts`): one safety layer (minors, pregnancy, eating-disorder history, professional care, injuries, underweight) used by setup, Ask FitGain and the plans.
+- **Your personal plan** (`src/app/my-plan.tsx`, `src/core/personal/recommend.ts`): suggested targets and a weekly workout plan from your own records (latest weigh-in, goals, days, equipment), side by side with what you use now. Nothing changes until you tap "Use"; both have Undo; the old workout plan is saved first; past days keep their old targets.
+- **Adaptive Home, dashboard editor and fitness journey** (`src/core/personal/dashboard.ts`, `journey.ts`, `src/app/journey.tsx`).
+- **Morning wake-up alarm** (More → Wake-up alarm): off until you turn it on; on Android it can also add a real alarm to the Clock app. iPhone app alerts can't ring on silent.
+- **Meal plan PDF** (Weekly meal plan → Download): a table with days down the side and meal times across, 1 day to 4 weeks, English or Tamil.
+- Gym machines and racks now count as available only if you train at a gym or list them in Equipment.
+
+Not done or not verified:
+- Nothing has been tested on a real phone. The APK was built and checked here; screens were checked in a browser preview.
+- iOS needs a new Codemagic "iOS unsigned IPA" build, then Sideloadly. The camera libraries have not yet been built for iOS.
+- No profile photo, no sign-in, no sync between phones.
+- A new profile still sees the starter meal week until it generates and approves its own meals.
+- Timer notifications of a profile are cancelled when switching away and are not restored when switching back.
+
+Install over the old version (Android): open the new APK and choose Update. Don't uninstall first: uninstalling deletes the app's data on the phone unless you have a backup (More → Backup).
