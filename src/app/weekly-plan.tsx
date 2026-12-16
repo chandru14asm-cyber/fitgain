@@ -66,7 +66,15 @@ export default function WeeklyPlan() {
             <T v="headline">{inr(cost.toBuyCost)}</T>
           </View>
         </Row>
-        <T v="caption" c="text2">Food actually eaten this week ≈ {inr(cost.eatCost)} (≈ {inr(cost.eatCost / 7)} a day, ≈ {inr((cost.eatCost * 30) / 7)} a month). The shopping figure is higher because amounts are rounded up to what you can buy.</T>
+        <T v="caption" c="text2">Food actually eaten this week ≈ {inr(cost.eatCost)} (≈ {inr(cost.eatPerDay)} a day, ≈ {inr(cost.eatPerMonth)} a month). The shopping figure is higher because amounts are rounded up to what you can buy.</T>
+        {(cost.perMeal !== null || cost.per100kcal !== null) && (
+          <T v="caption" c="text2">
+            {cost.perMeal !== null ? `≈ ${inr(cost.perMeal)} per meal` : ""}
+            {cost.per100kcal !== null ? ` · ₹${cost.per100kcal.toFixed(1)} per 100 kcal` : ""}
+            {cost.per10gProtein !== null ? ` · ₹${cost.per10gProtein.toFixed(1)} per 10 g protein` : ""}
+            {cost.priceCoverage < 0.995 ? ` (priced foods only: ${Math.round(cost.priceCoverage * 100)}% of the plan's calories have a price)` : ""}
+          </T>
+        )}
         {cost.byCategory.length > 0 && (
           <Row gap={6} wrap>
             {cost.byCategory.map((b) => <Badge key={b.category} tone="muted" label={`${b.category} ${inr(b.cost)}`} />)}

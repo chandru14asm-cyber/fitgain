@@ -50,6 +50,16 @@ export function needsForMeals(meals: MealLog[], foods: Map<string, Food>, recipe
 
 export type BuyUnit = "g" | "ml" | "piece";
 
+/** Weight to buy for `grams` of edible food: bones, shell and skin are bought but not eaten. */
+export function purchaseGrams(food: Pick<Food, "edibleFraction">, grams: number): number {
+  return grams / (food.edibleFraction ?? 1);
+}
+
+/** Grams (or ml) in one packet, when the price is per packet. */
+export function packetSizeOf(price?: PriceEntry): number | null {
+  return price?.per === "packet" && price.packetSize && price.packetSize > 0 ? price.packetSize : null;
+}
+
 export function buyUnitFor(food: Food, price?: PriceEntry): BuyUnit {
   if (price?.per === "piece" && food.unitGrams.piece) return "piece";
   return food.baseUnit === "ml" ? "ml" : "g";
@@ -63,6 +73,10 @@ export function toBuyUnits(food: Food, grams: number, unit: BuyUnit): number {
 export function priceFor(food: Food, qtyInBuyUnit: number, unit: BuyUnit, price?: PriceEntry): number | null {
   if (!price) return null;
   if (unit === "piece") return price.per === "piece" ? qtyInBuyUnit * price.price : null;
+  if (price.per === "packet") {
+    const size = packetSizeOf(price);
+    return size ? (qtyInBuyUnit / size) * price.price : null;
+  }
   // g or ml -> per kg / per litre
   return (qtyInBuyUnit / 1000) * price.price;
 }
@@ -76,6 +90,11 @@ export interface GroceryRow {
   required: number;
   available: number;
   toBuy: number;
+  /** Whole packets to buy, when the price is per packet (toBuy is then packets × packet size). */
+  packets?: number;
+  packetSize?: number;
+  /** share of the bought weight that is edible (<1 for bone-in meat, whole fish, shell eggs) */
+  edibleFraction?: number;
   estPrice: number | null;
   priceEstimated: boolean;
 }
@@ -101,13 +120,19 @@ export function buildGroceryList(
     if (!f) continue;
     const price = prices.get(foodId);
     const unit = buyUnitFor(f, price);
-    const required = roundBuy(toBuyUnits(f, grams, unit), unit);
+    const required = roundBuy(toBuyUnits(f, purchaseGrams(f, grams), unit), unit);
     const inv = inventory.get(foodId);
     let available = 0;
     if (opts.useInventory !== false && inv) {
       available = inv.unit === unit ? inv.qty : inv.unit === "piece" ? inv.qty * (f.unitGrams.piece ?? 0) : unit === "piece" ? inv.qty / (f.unitGrams.piece ?? Infinity) : inv.qty;
     }
-    const toBuy = Math.max(0, roundBuy(required - available, unit));
+    const size = packetSizeOf(price);
+    let toBuy = Math.max(0, roundBuy(required - available, unit));
+    let packets: number | undefined;
+    if (size && unit !== "piece") {
+      packets = Math.ceil(toBuy / size - 1e-9);
+      toBuy = packets * size;
+    }
     rows.push({
       foodId,
       name: f.name,
@@ -117,6 +142,8 @@ export function buildGroceryList(
       required,
       available: Math.round(available * 10) / 10,
       toBuy,
+      ...(packets !== undefined ? { packets, packetSize: size ?? undefined } : {}),
+      ...(f.edibleFraction && f.edibleFraction < 1 ? { edibleFraction: f.edibleFraction } : {}),
       estPrice: priceFor(f, toBuy, unit, price),
       priceEstimated: price?.estimated ?? true,
     });
@@ -134,7 +161,7 @@ export function foodCost(food: Food, grams: number, foods: Map<string, Food>, re
     const p = prices.get(n.foodId);
     if (!f || !p) continue;
     const unit = buyUnitFor(f, p);
-    const c = priceFor(f, toBuyUnits(f, n.grams, unit), unit, p);
+    const c = priceFor(f, toBuyUnits(f, purchaseGrams(f, n.grams), unit), unit, p);
     if (c !== null) {
       total += c;
       any = true;
@@ -152,7 +179,7 @@ export function recipeCostPerServing(r: Recipe, foods: Map<string, Food>, prices
     if (!f || !p) continue;
     const g = ing.qty * (gramsPerUnit(f, ing.unit) ?? 0);
     const unit = buyUnitFor(f, p);
-    const qty = ing.unit === "piece" && unit === "piece" ? ing.qty : toBuyUnits(f, g, unit);
+    const qty = ing.unit === "piece" && unit === "piece" ? ing.qty / (f.edibleFraction ?? 1) : toBuyUnits(f, purchaseGrams(f, g), unit);
     const c = priceFor(f, qty, unit, p);
     if (c !== null) {
       total += c;
