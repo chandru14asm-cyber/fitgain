@@ -35,12 +35,16 @@ export default function Reminders() {
     await run(() => getDB().reminders.update(id, patch));
     await resync();
   };
-  const order: Reminder["kind"][] = ["meal", "water", "workout", "weight", "sleep", "grocery", "review", "custom"];
+  const order: Reminder["kind"][] = ["wake", "meal", "water", "workout", "weight", "sleep", "grocery", "review", "custom"];
   const sorted = [...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.time.localeCompare(b.time));
 
   return (
     <Screen>
       <ListItemLink />
+      <Card style={{ gap: 6 }} onPress={() => router.push("/wake-alarm")}>
+        <T v="headline">Wake-up alarm</T>
+        <T v="sub" c="text2">Set a morning alarm time and days. On Android you can also add it to the Clock app.</T>
+      </Card>
       {perm !== "granted" && (
         <Card style={{ gap: 8 }}>
           <T v="headline">Allow notifications</T>

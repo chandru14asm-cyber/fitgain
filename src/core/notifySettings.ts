@@ -35,7 +35,7 @@ export const DEFAULT_NOTIF_SETTINGS: NotifSettings = {
   mode: "balanced",
   categories: {
     meal: true, water: true, workout: true, rest_timer: true, sleep: true, weight: true, grocery: true,
-    report: true, milestone: true, recommendation: true, briefing: true, summary: true, checkin: true, system: true, meal_prep: true,
+    report: true, milestone: true, recommendation: true, briefing: true, summary: true, checkin: true, system: true, meal_prep: true, wake: true,
   },
   quietHours: { enabled: true, start: "22:45", end: "06:30" },
   snoozeMin: 10,
@@ -55,9 +55,10 @@ export const DEFAULT_NOTIF_SETTINGS: NotifSettings = {
 
 /** Categories each mode allows (a category must also be switched on). */
 export const MODE_CATEGORIES: Record<NotifMode, NotifCategory[]> = {
-  minimal: ["meal", "workout", "rest_timer", "system"],
-  balanced: ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "briefing", "summary", "checkin", "system", "meal_prep"],
-  detailed: ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system", "meal_prep"],
+  // the wake-up alarm is something you set yourself, so every mode keeps it
+  minimal: ["meal", "workout", "rest_timer", "system", "wake"],
+  balanced: ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "briefing", "summary", "checkin", "system", "meal_prep", "wake"],
+  detailed: ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system", "meal_prep", "wake"],
 };
 
 export const MODE_INFO: Record<NotifMode, { label: string; hint: string }> = {

@@ -30,12 +30,13 @@ export function occurrences(r: Reminder): string[] {
 const BODY: Record<Reminder["kind"], string> = {
   meal: "Tap to see what's planned and log it.",
   water: "A glass of water now keeps you on track.",
-  workout: "Today's home workout is ready.",
+  workout: "Today's workout is ready.",
   weight: "Same time, same conditions: after the toilet, before food.",
   sleep: "Screens off soon – aim for 8 hours.",
   grocery: "Your list is built from this week's meal plan.",
   review: "Look at this week's report and recommendations.",
   custom: "",
+  wake: "Good morning. Have a glass of water to start the day.",
 };
 
 /** Screen a reminder opens when tapped. */

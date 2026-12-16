@@ -16,6 +16,7 @@ import { bootstrap } from "./bootstrap";
  * and need no server.
  */
 const TIMER_CHANNEL = "rest-timer";
+const WAKE_CHANNEL = "fg-wake";
 export const REST_TIMER_ID = "rest-timer";
 /** Android channels can't change sound/vibration after creation, so there is one per combination. */
 const channelFor = (sound: boolean, vibration: boolean) => `fg-${sound ? "s" : "q"}${vibration ? "v" : "n"}`;
@@ -64,6 +65,10 @@ const CATEGORIES: Record<ActionSet, { identifier: string; buttonTitle: string; o
     { identifier: "view_report", buttonTitle: "View report", options: { opensAppToForeground: true } },
     { identifier: "dismiss", buttonTitle: "Dismiss", options: { opensAppToForeground: false, isDestructive: true } },
   ],
+  wake: [
+    { identifier: "snooze", buttonTitle: "Snooze", options: { opensAppToForeground: false } },
+    { identifier: "dismiss", buttonTitle: "I'm up", options: { opensAppToForeground: false } },
+  ],
   generic: [
     { identifier: "open", buttonTitle: "Open", options: { opensAppToForeground: true } },
     { identifier: "snooze", buttonTitle: "Snooze", options: { opensAppToForeground: false } },
@@ -80,6 +85,13 @@ export async function setupNotificationInfra() {
         sound: sound ? "default" : null, enableVibrate: vib, vibrationPattern: vib ? [0, 250, 150, 250] : [0],
       });
     }
+    // wake-up alarm: alarm sound stream, highest importance, may pass Do Not Disturb if the person allows it in Android settings
+    await Notifications.setNotificationChannelAsync(WAKE_CHANNEL, {
+      name: "Wake-up alarm", importance: Notifications.AndroidImportance.MAX, sound: "default", bypassDnd: true,
+      enableVibrate: true, vibrationPattern: [0, 600, 300, 600, 300, 600],
+      audioAttributes: { usage: Notifications.AndroidAudioUsage.ALARM, contentType: Notifications.AndroidAudioContentType.SONIFICATION },
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    });
     await Notifications.setNotificationChannelAsync(TIMER_CHANNEL, { name: "Rest timer", importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 300, 150, 300] });
     await Notifications.deleteNotificationChannelAsync("reminders").catch(() => {});
   }
@@ -119,8 +131,9 @@ export async function syncReminders(db: FitGainDB): Promise<{ scheduled: number;
   for (const p of need.values()) {
     await Notifications.scheduleNotificationAsync({
       identifier: p.id,
-      content: { title: p.title, body: p.body, sound: settings.sound ? "default" : undefined, categoryIdentifier: `fg-${p.actions}`, data: { url: p.url, nid: p.id, category: p.category } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.at), channelId },
+      // the wake-up alarm always makes a sound (the general sound switch is for routine reminders)
+      content: { title: p.title, body: p.body, sound: settings.sound || p.category === "wake" ? "default" : undefined, categoryIdentifier: `fg-${p.actions}`, data: { url: p.url, nid: p.id, category: p.category } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.at), channelId: p.category === "wake" ? WAKE_CHANNEL : channelId },
     });
   }
   return { scheduled: planned.length, dropped: 0, permission };
@@ -136,7 +149,7 @@ export async function snooze(nid: string, title: string, body: string, url: stri
   });
 }
 
-const ACTION_SET: Record<string, ActionSet> = { meal: "meal", water: "water", workout: "workout", report: "report" };
+const ACTION_SET: Record<string, ActionSet> = { meal: "meal", water: "water", workout: "workout", report: "report", wake: "wake" };
 
 /**
  * Handle a tap on a notification or one of its buttons. Returns the screen to

@@ -15,7 +15,7 @@ import { minutesToTime, timeToMinutes, weekday } from "./time";
  * Missing logs are never treated as proof that something was missed: the
  * wording asks, it doesn't accuse.
  */
-export type ActionSet = "meal" | "water" | "workout" | "report" | "generic";
+export type ActionSet = "meal" | "water" | "workout" | "report" | "generic" | "wake";
 
 export interface DayFacts {
   date: string;
@@ -51,7 +51,7 @@ export interface PlanInput {
 const SLOTS: MealSlot[] = ["morning", "breakfast", "midmorning", "lunch", "evening", "dinner", "bedtime"];
 const PRIORITY: Record<NotifCategory, number> = {
   meal: 0, workout: 1, rest_timer: 1, weight: 2, sleep: 3, report: 4, water: 5, grocery: 6, summary: 7,
-  milestone: 8, recommendation: 9, briefing: 9, checkin: 9, system: 9, meal_prep: 2,
+  milestone: 8, recommendation: 9, briefing: 9, checkin: 9, system: 9, meal_prep: 2, wake: 0,
 };
 export const PLAN_BUDGET = IOS_PENDING_LIMIT - RESERVED_SLOTS;
 
@@ -62,7 +62,7 @@ export function planNotifications(inp: PlanInput): PlannedNotif[] {
   const out: PlannedNotif[] = [];
   const push = (n: Omit<PlannedNotif, "at">) => {
     if (!categoryActive(s, n.category)) return;
-    if (inQuietHours(s, n.hm)) return;
+    if (n.category !== "wake" && inQuietHours(s, n.hm)) return; // an alarm you set is never silenced by quiet hours
     const at = inp.toEpoch(n.date, n.hm);
     if (at <= now + 30_000) return;
     out.push({ ...n, at });
@@ -111,6 +111,14 @@ export function planNotifications(inp: PlanInput): PlannedNotif[] {
           push({ id: `n:${day.date}:${r.id}`, date: day.date, hm: r.time, category: "workout", actions: "workout",
             url: w.type === "strength" ? "/workout-session" : "/workout", title: what,
             body: w.type === "strength" ? "Warm up first. Today's exercises and weights are in the Workout tab." : w.type === "run" ? "Keep it easy. You should be able to talk." : "Open FitGain for today's session." });
+          break;
+        }
+        case "wake": {
+          if (!onDay) break;
+          const first = [...day.meals].sort((a, b) => a.time.localeCompare(b.time))[0];
+          const parts = [first ? `${first.title} at ${first.time}` : "", day.workout && day.workout.type !== "rest" ? `Today: ${day.workout.title}` : ""].filter(Boolean);
+          push({ id: `n:${day.date}:${r.id}`, date: day.date, hm: r.time, category: "wake", actions: "wake", url: "/",
+            title: r.label || "Good morning, time to wake up", body: parts.length ? `${parts.join(". ")}.` : "Have a glass of water to start the day." });
           break;
         }
         case "weight": {

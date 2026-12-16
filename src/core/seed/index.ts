@@ -132,6 +132,7 @@ export function defaultReminders(starter: Starter = "original"): Reminder[] {
     { id: "rem_weight", label: "Weigh yourself (after toilet, before food)", kind: "weight", time: "06:45", intervalMin: 0, days: daily, enabled: true, snoozedUntil: null, lastFiredKey: null },
     { id: "rem_sleep", label: "Wind down for sleep", kind: "sleep", time: "22:30", intervalMin: 0, days: daily, enabled: true, snoozedUntil: null, lastFiredKey: null },
     { id: "rem_grocery", label: "Check grocery list", kind: "grocery", time: "10:00", intervalMin: 0, days: [0], enabled: true, snoozedUntil: null, lastFiredKey: null },
+    { id: "rem_wake", label: "Good morning, time to wake up", kind: "wake", time: "06:30", intervalMin: 0, days: daily, enabled: false, snoozedUntil: null, lastFiredKey: null },
     { id: "rem_review", label: "Weekly progress review", kind: "review", time: "19:00", intervalMin: 0, days: [0], enabled: true, snoozedUntil: null, lastFiredKey: null },
   ];
 }
@@ -158,6 +159,9 @@ export async function ensureSeeded(db: FitGainDB, starter: Starter = "original")
     const missing = EXERCISES.filter((e) => !have.has(e.id));
     if (missing.length) await db.exercises.bulkPut(missing);
     await ensureEquipment(db);
+    // reminders added in later versions (switched off until you turn them on)
+    const wake = defaultReminders().find((r) => r.id === "rem_wake")!;
+    if (!(await db.reminders.get(wake.id))) await db.reminders.put(wake);
     await ensureFoodCatalog(db, { legacyInstall: true });
     return false;
   }

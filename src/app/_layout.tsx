@@ -237,6 +237,7 @@ function App() {
           <Stack.Screen name="meal/[id]" options={{ title: "Meal" }} />
           <Stack.Screen name="nuts-seeds" options={{ title: "Nuts and seeds" }} />
           <Stack.Screen name="profiles" options={{ title: "Profiles" }} />
+          <Stack.Screen name="wake-alarm" options={{ title: "Wake-up alarm" }} />
           <Stack.Screen name="add-food" options={{ presentation: "modal", title: "Add food" }} />
           <Stack.Screen name="replace" options={{ presentation: "modal", title: "Replace food" }} />
           <Stack.Screen name="meal-swap" options={{ presentation: "modal", title: "Swap meal" }} />

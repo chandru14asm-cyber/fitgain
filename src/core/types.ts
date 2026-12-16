@@ -479,7 +479,7 @@ export type GroceryCheck = z.infer<typeof GroceryCheck>;
 export const Reminder = z.object({
   id: z.string(),
   label: z.string(),
-  kind: z.enum(["meal", "water", "workout", "weight", "sleep", "grocery", "review", "custom"]),
+  kind: z.enum(["meal", "water", "workout", "weight", "sleep", "grocery", "review", "custom", "wake"]),
   time: TimeHM,
   /** For interval reminders (water): repeat every N minutes between time and endTime */
   intervalMin: z.number().int().min(0).max(600).default(0),
@@ -515,7 +515,7 @@ export type WeeklyReportRecord = z.infer<typeof WeeklyReportRecord>;
 /* ------------------------------------------------------------------ */
 /* Notifications & achievements (v2)                                  */
 /* ------------------------------------------------------------------ */
-export const NOTIF_CATEGORIES = ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system", "meal_prep"] as const;
+export const NOTIF_CATEGORIES = ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system", "meal_prep", "wake"] as const;
 export type NotifCategory = (typeof NOTIF_CATEGORIES)[number];
 
 /** One entry in the in-app notification centre (history is kept on the phone only). */

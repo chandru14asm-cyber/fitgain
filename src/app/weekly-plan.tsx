@@ -13,6 +13,7 @@ import { run } from "@/state/ui";
 import { Badge, Button, Card, Row, Screen, T } from "@/ui/kit";
 import { MacroLine } from "@/ui/food";
 import { useColors } from "@/ui/theme";
+import { PlanPdfCard } from "@/ui/PlanPdfCard";
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -36,6 +37,7 @@ export default function WeeklyPlan() {
 
   return (
     <Screen>
+      <PlanPdfCard />
       <Card style={{ gap: 8 }}>
         <T v="sub" c="text2">Plan totals vs your targets ({targets.kcal} kcal · {targets.protein} g protein). Repeats every week.</T>
         <Row gap={4}>
