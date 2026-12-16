@@ -3,8 +3,11 @@ import { TextInput, View } from "react-native";
 import { router, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getDB } from "@/core/db";
-import { CATEGORY_LABEL, LIBRARY, LIB_CATEGORIES, type Difficulty, type LibCategory } from "@/core/library/catalog";
-import { allMuscles, deleteDownloads, downloadExercises, filterLibrary, formatBytes, reconcileDownloads, storageSummary, toggleFavourite, type DownloadProgress } from "@/core/library/library";
+import { CATEGORY_LABEL, LIBRARY, LIB_CATEGORIES, LOCATIONS_LIB, OBJECTIVES, type Difficulty, type LibCategory, type LibLocation, type LibObjective } from "@/core/library/catalog";
+import { MUSCLE_GROUPS, groupsOf, type MuscleGroup } from "@/core/media/muscles";
+import { EQUIPMENT_LABEL } from "@/core/equipment";
+import type { EquipmentType } from "@/core/types";
+import { deleteDownloads, downloadExercises, filterLibrary, formatBytes, reconcileDownloads, storageSummary, toggleFavourite, type DownloadProgress } from "@/core/library/library";
 import { assetIO } from "@/services/libraryFiles";
 import { useLive } from "@/state/live";
 import { run, toast } from "@/state/ui";
@@ -14,25 +17,33 @@ import { useEffect } from "react";
 
 const DIFFS: { key: Difficulty | "all"; label: string }[] = [{ key: "all", label: "Any level" }, { key: "beginner", label: "Beginner" }, { key: "intermediate", label: "Intermediate" }, { key: "advanced", label: "Advanced" }];
 
+const LOC_LABEL: Record<LibLocation | "all", string> = { all: "Any place", home: "Home", gym: "Gym", outdoors: "Outdoors" };
+const OBJ_LABEL: Record<LibObjective | "all", string> = { all: "Any goal", strength: "Strength", muscle: "Muscle gain", endurance: "Endurance", mobility: "Mobility", fat_loss_support: "Fat-loss support", general_fitness: "General fitness" };
+const GEAR_FILTERS: (EquipmentType | "all")[] = ["all", "bodyweight", "dumbbell", "barbell", "kettlebell", "band", "bench", "pullup_bar", "other"];
+const gearLabel = (k: EquipmentType | "all") => (k === "all" ? "Any equipment" : k === "bodyweight" ? "No equipment" : k === "other" ? "Gym machine" : EQUIPMENT_LABEL[k] ?? k);
+
 export default function ExerciseLibrary() {
   const c = useColors();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<LibCategory | "all">("all");
   const [diff, setDiff] = useState<Difficulty | "all">("all");
-  const [muscle, setMuscle] = useState("all");
+  const [muscle, setMuscle] = useState<MuscleGroup | "all">("all");
+  const [loc, setLoc] = useState<LibLocation | "all">("all");
+  const [obj, setObj] = useState<LibObjective | "all">("all");
+  const [gearKey, setGearKey] = useState<EquipmentType | "all">("all");
   const [mine, setMine] = useState(false);
   const [favs, setFavs] = useState(false);
   const [dl, setDl] = useState(false);
   const [prog, setProg] = useState<DownloadProgress | null>(null);
   const cancel = useRef({ cancelled: false });
-  const d = useLive(async (db) => ({ assets: await db.exerciseAssets.toArray(), gear: await db.equipment.toArray() }), []);
+  const d = useLive(async (db) => ({ assets: await db.exerciseAssets.toArray(), gear: await db.equipment.toArray(), gymAccess: (await db.personalization.get("me"))?.workout.location === "gym" }), []);
   // After a restore or a system clean-up, make the "downloaded" flags match the files on the phone.
   useEffect(() => { reconcileDownloads(getDB(), assetIO).catch(() => {}); }, []);
   const assets = useMemo(() => new Map((d?.assets ?? []).map((a) => [a.id, a])), [d]);
-  const list = useMemo(() => filterLibrary({ query: q, category: cat, difficulty: diff, muscle, availableOnly: mine, gear: d?.gear, favouritesOnly: favs, downloadedOnly: dl, assets }), [q, cat, diff, muscle, mine, favs, dl, d, assets]);
+  const list = useMemo(() => filterLibrary({ query: q, category: cat, difficulty: diff, location: loc, objective: obj, equipment: gearKey, availableOnly: mine, gear: d?.gear, gymAccess: d?.gymAccess, favouritesOnly: favs, downloadedOnly: dl, assets })
+    .filter((e) => muscle === "all" || groupsOf(e).includes(muscle)), [q, cat, diff, muscle, loc, obj, gearKey, mine, favs, dl, d, assets]);
   if (!d) return null;
   const st = storageSummary(d.assets);
-  const muscles = allMuscles();
 
   const downloadAll = (ids: string[]) => {
     cancel.current = { cancelled: false };
@@ -74,12 +85,16 @@ export default function ExerciseLibrary() {
       </View>
       <Segmented scroll value={cat} onChange={setCat} options={[{ key: "all", label: "All" }, ...LIB_CATEGORIES.map((k) => ({ key: k, label: CATEGORY_LABEL[k] }))]} />
       <Row gap={6} wrap>
-        <Chip label="My equipment" icon="barbell-outline" on={mine} onPress={() => setMine(!mine)} />
+        <Chip label="For you (my equipment)" icon="barbell-outline" on={mine} onPress={() => setMine(!mine)} />
         <Chip label="Favourites" icon="heart" on={favs} onPress={() => setFavs(!favs)} />
         <Chip label="Saved offline" icon="cloud-done-outline" on={dl} onPress={() => setDl(!dl)} />
       </Row>
       <Segmented scroll value={diff} onChange={setDiff} options={DIFFS} />
-      <Segmented scroll value={muscle} onChange={setMuscle} options={[{ key: "all", label: "Any muscle" }, ...muscles.map((m) => ({ key: m, label: m }))]} />
+      <Segmented scroll value={muscle} onChange={setMuscle} options={[{ key: "all", label: "Any muscle" }, ...MUSCLE_GROUPS.map((m) => ({ key: m, label: m }))]} />
+      <Segmented scroll value={gearKey} onChange={setGearKey} options={GEAR_FILTERS.map((k) => ({ key: k, label: gearLabel(k) }))} />
+      <Segmented scroll value={loc} onChange={setLoc} options={(["all", ...LOCATIONS_LIB] as const).map((k) => ({ key: k, label: LOC_LABEL[k] }))} />
+      <Segmented scroll value={obj} onChange={setObj} options={(["all", ...OBJECTIVES] as const).map((k) => ({ key: k, label: OBJ_LABEL[k] }))} />
+      <T v="sub" c="text2">{list.length} of {LIBRARY.length} exercises</T>
       {list.length === 0 ? <Empty icon="search-outline" title="No exercises match" body="Try clearing a filter." /> : (
         <Group>
           {list.map((e) => {

@@ -1,5 +1,6 @@
 import type { EquipmentType } from "../types";
 import type { PoseName, Prop } from "./poses";
+import { EXTRA, NEW_ENTRIES } from "./content";
 
 export const LIB_CATEGORIES = ["bodyweight", "dumbbell", "barbell", "machine", "band", "kettlebell", "cardio", "mobility", "warmup", "cooldown", "stretching"] as const;
 export type LibCategory = (typeof LIB_CATEGORIES)[number];
@@ -59,7 +60,7 @@ const x = (e: In): LibExercise => ({ secondary: [], equipment: [], prop: "none",
 const GENERAL = "Stop if you feel sharp, pinching or joint pain, dizziness or chest discomfort. Muscle effort is normal; pain is not. If you have an injury or a medical condition, check with a doctor or physiotherapist first.";
 const STRETCH = "Ease in until you feel a gentle pull, never pain. Breathe normally and don't bounce. Stop if you feel tingling or sharp pain.";
 
-export const LIBRARY: LibExercise[] = [
+const BASE: LibExercise[] = [
   /* ---------------- Dumbbell ---------------- */
   x({ id: "lib_goblet_squat", planId: "db_squat", name: "Dumbbell goblet squat", category: "dumbbell", primary: ["Quadriceps", "Glutes"], secondary: ["Core", "Adductors"], equipment: ["dumbbell"], prop: "dumbbell", poses: ["stand", "squat"],
     steps: ["Hold one 5 kg dumbbell against your chest with both hands.", "Stand with feet shoulder-width apart, toes slightly out.", "Push hips back and bend knees, lowering until thighs are about parallel.", "Drive through the whole foot to stand up."],
@@ -174,5 +175,8 @@ export const LIBRARY: LibExercise[] = [
   x({ id: "lib_triceps_stretch", name: "Overhead triceps stretch", category: "stretching", primary: ["Triceps"], secondary: ["Shoulders"], timed: true, poses: ["stand", "triceps_a"],
     steps: ["Raise one arm, bend the elbow so the hand is behind your head.", "Gently press the elbow with the other hand.", "Hold 20–30 seconds, then switch."], mistakes: ["Pulling the neck", "Arching the back"], beginnerAlt: "Hold the elbow lower.", advancedVar: "Lean slightly to the side.", safety: STRETCH }),
 ];
+
+/** The original entries plus the visual-trainer text (content.ts) and the new entries. */
+export const LIBRARY: LibExercise[] = [...BASE.map((e) => ({ ...e, ...EXTRA[e.id] })), ...NEW_ENTRIES];
 
 export const LIB_BY_ID = new Map(LIBRARY.map((e) => [e.id, e]));

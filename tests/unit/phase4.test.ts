@@ -39,9 +39,7 @@ describe("migration v6", () => {
 
 describe("exercise catalog", () => {
   it("covers every category and has every required field on every exercise", () => {
-    // Visual trainer split: the content thread adds barbell, machine, kettlebell and cardio entries and removes this filter.
-    const PENDING = new Set(["barbell", "machine", "kettlebell", "cardio"]);
-    for (const cat of LIB_CATEGORIES.filter((c) => !PENDING.has(c))) expect(LIBRARY.some((e) => e.category === cat), cat).toBe(true);
+    for (const cat of LIB_CATEGORIES) expect(LIBRARY.some((e) => e.category === cat), cat).toBe(true);
     expect(new Set(LIBRARY.map((e) => e.id)).size).toBe(LIBRARY.length);
     for (const e of LIBRARY) {
       expect(e.primary.length, e.id).toBeGreaterThan(0);

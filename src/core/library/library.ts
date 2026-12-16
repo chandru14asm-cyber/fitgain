@@ -1,7 +1,8 @@
 import type { FitGainDB } from "../db";
 import type { Equipment, EquipmentType, ExerciseAsset } from "../types";
 import { ExerciseAsset as AssetSchema } from "../types";
-import { LIBRARY, LIB_BY_ID, type Difficulty, type LibCategory, type LibExercise } from "./catalog";
+import { LIBRARY, LIB_BY_ID, type Difficulty, type LibCategory, type LibExercise, type LibLocation, type LibObjective } from "./catalog";
+import { locationsOf, objectivesOf } from "./meta";
 import { POSES, exerciseSvg } from "./poses";
 
 /* ---------------- Search and filters ---------------- */
@@ -14,14 +15,21 @@ export interface LibFilter {
   /** only exercises doable with your active home equipment */
   availableOnly?: boolean;
   gear?: Equipment[];
+  /** training place is a gym (personalization): machines and racks are available */
+  gymAccess?: boolean;
+  location?: LibLocation | "all";
+  objective?: LibObjective | "all";
+  /** only exercises that need this equipment type (e.g. "kettlebell"); "bodyweight" = none needed */
+  equipment?: EquipmentType | "all";
   favouritesOnly?: boolean;
   downloadedOnly?: boolean;
   assets?: Map<string, ExerciseAsset>;
 }
 
-export function missingEquipment(ex: Pick<LibExercise, "equipment">, gear: Equipment[]): EquipmentType[] {
+/** Gym machines and racks ("other") count as available when training at a gym or when you added such an item. */
+export function missingEquipment(ex: Pick<LibExercise, "equipment">, gear: Equipment[], gymAccess = false): EquipmentType[] {
   const have = new Set(gear.filter((g) => g.active).map((g) => g.type));
-  return ex.equipment.filter((t) => !have.has(t));
+  return ex.equipment.filter((t) => !have.has(t) && !(t === "other" && gymAccess));
 }
 
 export function allMuscles(list: LibExercise[] = LIBRARY): string[] {
@@ -34,11 +42,14 @@ export function filterLibrary(f: LibFilter, list: LibExercise[] = LIBRARY): LibE
     if (f.category && f.category !== "all" && e.category !== f.category) return false;
     if (f.difficulty && f.difficulty !== "all" && e.difficulty !== f.difficulty) return false;
     if (f.muscle && f.muscle !== "all" && !e.primary.includes(f.muscle) && !e.secondary.includes(f.muscle)) return false;
-    if (f.availableOnly && missingEquipment(e, f.gear ?? []).length) return false;
+    if (f.location && f.location !== "all" && !locationsOf(e).includes(f.location)) return false;
+    if (f.objective && f.objective !== "all" && !objectivesOf(e).includes(f.objective)) return false;
+    if (f.equipment && f.equipment !== "all" && !(f.equipment === "bodyweight" ? e.equipment.length === 0 : e.equipment.includes(f.equipment))) return false;
+    if (f.availableOnly && missingEquipment(e, f.gear ?? [], f.gymAccess).length) return false;
     if (f.favouritesOnly && !f.assets?.get(e.id)?.favourite) return false;
     if (f.downloadedOnly && !f.assets?.get(e.id)?.downloaded) return false;
     if (q) {
-      const hay = [e.name, e.category, ...e.primary, ...e.secondary, ...e.equipment].join(" ").toLowerCase();
+      const hay = [e.name, e.nameTa ?? "", e.category, ...e.primary, ...e.secondary, ...e.equipment].join(" ").toLowerCase();
       if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
     }
     return true;
@@ -46,9 +57,9 @@ export function filterLibrary(f: LibFilter, list: LibExercise[] = LIBRARY): LibE
 }
 
 /** Alternatives to show when equipment is missing: same primary muscle, doable with what you own. */
-export function equipmentAlternatives(ex: LibExercise, gear: Equipment[]): LibExercise[] {
+export function equipmentAlternatives(ex: LibExercise, gear: Equipment[], gymAccess = false): LibExercise[] {
   return LIBRARY.filter((o) => o.id !== ex.id && o.category !== "stretching" && o.category !== "cooldown"
-    && o.primary.some((m) => ex.primary.includes(m)) && missingEquipment(o, gear).length === 0).slice(0, 4);
+    && o.primary.some((m) => ex.primary.includes(m)) && missingEquipment(o, gear, gymAccess).length === 0).slice(0, 4);
 }
 
 /* ---------------- Favourites and offline downloads ---------------- */
