@@ -3,7 +3,7 @@ import type {
   Exercise, WorkoutPlanDay, WorkoutSession, SetLog, WeightRecord, BodyMeasurement,
   ProgressPhoto, WaterLog, SleepLog, InventoryItem, PriceEntry, Purchase, GroceryCheck,
   Reminder, Recommendation, WeeklyReportRecord, NotificationEntry, AchievementRecord,
-  MealPreset, Equipment, AssistantEntry,
+  MealPreset, Equipment, AssistantEntry, LifeMode, PlanVersion,
 } from "./types";
 
 export interface Meta { key: string; value: unknown }
@@ -76,6 +76,9 @@ export const SCHEMA: Record<string, TableDef> = {
   mealPresets: { pk: "id", cols: [c("name"), c("slot"), c("favourite", "INTEGER"), c("archived", "INTEGER")], indexes: [{ cols: ["name"] }] },
   equipment: { pk: "id", cols: [c("type")] },
   assistantLog: { pk: "id", cols: [c("createdAt", "INTEGER"), c("status")], indexes: [{ cols: ["createdAt"] }] },
+  // v4: travel/busy/recovery modes, plan version history
+  modes: { pk: "id", cols: [c("start"), c("end"), c("kind")], indexes: [{ cols: ["start"] }] },
+  planVersions: { pk: "id", cols: [c("createdAt", "INTEGER"), c("archived", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
 };
 
 export const ALL_TABLES = [
@@ -83,7 +86,7 @@ export const ALL_TABLES = [
   "substitutions", "exercises", "workoutPlan", "workoutSessions", "setLogs", "weights",
   "measurements", "photos", "water", "sleep", "inventory", "prices", "purchases",
   "groceryChecks", "reminders", "recommendations", "weeklyReports", "meta",
-  "notifications", "achievements", "mealPresets", "equipment", "assistantLog",
+  "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -125,6 +128,13 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 3,
     up: async (d) => {
       for (const name of ["mealPresets", "equipment", "assistantLog"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
+    },
+  },
+  {
+    // Travel/busy/recovery modes and plan version history. Additive only.
+    version: 4,
+    up: async (d) => {
+      for (const name of ["modes", "planVersions"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
     },
   },
 ];
@@ -329,6 +339,8 @@ export class FitGainDB {
   mealPresets: Table<MealPreset>;
   equipment: Table<Equipment>;
   assistantLog: Table<AssistantEntry>;
+  modes: Table<LifeMode>;
+  planVersions: Table<PlanVersion>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -349,6 +361,7 @@ export class FitGainDB {
     this.weeklyReports = t("weeklyReports"); this.meta = t("meta");
     this.notifications = t("notifications"); this.achievements = t("achievements");
     this.mealPresets = t("mealPresets"); this.equipment = t("equipment"); this.assistantLog = t("assistantLog");
+    this.modes = t("modes"); this.planVersions = t("planVersions");
   }
 
   table(name: TableName): Table<unknown, unknown> {

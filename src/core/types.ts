@@ -583,3 +583,36 @@ export const AssistantEntry = z.object({
   appliedAt: z.number().nullable().default(null),
 });
 export type AssistantEntry = z.infer<typeof AssistantEntry>;
+
+/* ---------------- v4: modes, plan versions ---------------- */
+
+export const MODE_KINDS = ["travel", "busy", "recovery"] as const;
+export type ModeKind = (typeof MODE_KINDS)[number];
+
+/** Travel / Busy / Rest & recovery period. Applies only between its dates; the normal plan comes back by itself. */
+export const LifeMode = z.object({
+  id: z.string(),
+  kind: z.enum(MODE_KINDS),
+  start: DateKey,
+  end: DateKey,
+  note: z.string().max(200).default(""),
+  createdAt: z.number(),
+  /** set when ended early */
+  endedAt: z.number().nullable().default(null),
+});
+export type LifeMode = z.infer<typeof LifeMode>;
+
+/** A saved copy of the diet and/or workout plan. Versions are only ever added, never overwritten. */
+export const PlanVersion = z.object({
+  id: z.string(),
+  createdAt: z.number(),
+  name: z.string().max(80),
+  reason: z.string().max(300).default(""),
+  source: z.enum(["manual", "recommended", "weekly_planner", "before_change"]),
+  mealTemplates: z.array(MealTemplate).nullable(),
+  workoutPlan: z.array(WorkoutPlanDay).nullable(),
+  /** human-readable list of what changed */
+  changes: z.array(z.string()).default([]),
+  archived: z.boolean().default(false),
+});
+export type PlanVersion = z.infer<typeof PlanVersion>;
