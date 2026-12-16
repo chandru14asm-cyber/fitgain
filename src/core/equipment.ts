@@ -43,7 +43,10 @@ export async function deleteEquipment(db: FitGainDB, id: string) {
 
 /* ---------------- What each exercise needs ---------------- */
 
-export interface Need { type: EquipmentType; count: number; label: string }
+export interface Need { type: EquipmentType; count: number; label: string; /** for type "other": names that count, e.g. machine or rack */ match?: RegExp }
+
+/** Gym access (training place set to gym) makes machines and racks available. */
+export interface Access { gymAccess?: boolean }
 
 /**
  * Reads the exercise's equipment text. Household items (chair, towel, door,
@@ -62,13 +65,19 @@ export function exerciseNeeds(ex: Pick<Exercise, "equipment" | "usesDumbbells">)
   if (/barbell/.test(t)) out.push({ type: "barbell", count: 1, label: "barbell" });
   if (/\bbench\b/.test(t)) out.push({ type: "bench", count: 1, label: "bench" });
   if (/pull-?up bar/.test(t)) out.push({ type: "pullup_bar", count: 1, label: "pull-up bar" });
+  if (/^gym |\bmachine\b|\bcable\b/.test(t)) out.push({ type: "other", count: 1, label: "gym machine", match: /machine|cable|gym|treadmill|bike|cycle/ });
+  if (/\brack\b/.test(t)) out.push({ type: "other", count: 1, label: "squat rack", match: /rack|cage|power|gym/ });
   return out;
 }
 
-export function missingFor(ex: Pick<Exercise, "equipment" | "usesDumbbells">, gear: Equipment[]): Need[] {
+export function missingFor(ex: Pick<Exercise, "equipment" | "usesDumbbells">, gear: Equipment[], access: Access = {}): Need[] {
   const have = new Map<EquipmentType, number>();
   for (const g of gear) if (g.active) have.set(g.type, (have.get(g.type) ?? 0) + g.quantity);
-  return exerciseNeeds(ex).filter((n) => (have.get(n.type) ?? 0) < n.count);
+  const others = gear.filter((g) => g.active && g.type === "other").map((g) => g.name.toLowerCase());
+  return exerciseNeeds(ex).filter((n) => {
+    if (n.match) return !access.gymAccess && !others.some((x) => n.match!.test(x));
+    return (have.get(n.type) ?? 0) < n.count;
+  });
 }
 
 export interface Eligibility {
@@ -76,13 +85,13 @@ export interface Eligibility {
   blocked: { exercise: Exercise; missing: Need[]; alternatives: Exercise[] }[];
 }
 
-export function eligibility(exercises: Exercise[], gear: Equipment[]): Eligibility {
+export function eligibility(exercises: Exercise[], gear: Equipment[], access: Access = {}): Eligibility {
   const byId = new Map(exercises.map((e) => [e.id, e]));
-  const ok = (e: Exercise) => missingFor(e, gear).length === 0;
+  const ok = (e: Exercise) => missingFor(e, gear, access).length === 0;
   const doable: Exercise[] = [];
   const blocked: Eligibility["blocked"] = [];
   for (const e of exercises) {
-    const missing = missingFor(e, gear);
+    const missing = missingFor(e, gear, access);
     if (!missing.length) { doable.push(e); continue; }
     const alternatives = e.alternatives.map((id) => byId.get(id)).filter((x): x is Exercise => !!x && ok(x));
     blocked.push({ exercise: e, missing, alternatives });
@@ -91,9 +100,9 @@ export function eligibility(exercises: Exercise[], gear: Equipment[]): Eligibili
 }
 
 /** Exercises in the weekly plan you can't do with the active equipment. Suggestions only; the plan is never changed. */
-export function planGaps(plan: WorkoutPlanDay[], exercises: Exercise[], gear: Equipment[]) {
+export function planGaps(plan: WorkoutPlanDay[], exercises: Exercise[], gear: Equipment[], access: Access = {}) {
   const byId = new Map(exercises.map((e) => [e.id, e]));
-  const elig = eligibility(exercises, gear);
+  const elig = eligibility(exercises, gear, access);
   const blocked = new Map(elig.blocked.map((b) => [b.exercise.id, b]));
   const out: { weekday: number; exercise: Exercise; missing: Need[]; alternatives: Exercise[] }[] = [];
   for (const d of plan) for (const pe of [...d.warmup, ...d.main, ...d.cooldown]) {

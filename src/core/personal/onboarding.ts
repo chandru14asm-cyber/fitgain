@@ -7,6 +7,8 @@ import { saveEquipment } from "../equipment";
 import { setTimeZone, todayKey, uid, hhmmNow } from "../time";
 import { ActivityLevel, type EquipmentType } from "../types";
 import { applyGoalSelection, detectConflicts, goalName, validateChoices, type GoalChoice } from "./goals";
+import { computeNutrition } from "./nutritionEngine";
+import { assessSafety, checkGoals, type SafetyInput } from "./safety";
 import { savePersonalization } from "./store";
 import { EXPERIENCE, FITNESS_GOALS, LOCATIONS, TRAINING_STYLES } from "./types";
 
@@ -198,33 +200,33 @@ export function stepError(d: OnboardingDraft, step: number, today = todayKey()):
 }
 
 /* ------------------------------ safety cautions ------------------------------ */
-export type Caution = { level: "ok" | "limited" | "manual"; reasons: string[] };
+export type Caution = { level: "ok" | "limited" | "manual"; reasons: string[]; reasonsTa: string[] };
+
+/** The draft's answers as the safety layer's input (health answers only with consent). */
+export function draftSafetyInput(d: OnboardingDraft, today = todayKey()): SafetyInput {
+  const goals = d.goals.map((g) => g.kind);
+  return {
+    age: draftAge(d, today), heightCm: d.heightCm, weightKg: d.weightKg, goals,
+    primaryGoal: d.goals.find((g) => g.role === "primary")?.kind ?? null,
+    health: d.healthConsent
+      ? { consentAt: 1, conditions: splitList(d.conditions), injuries: splitList(d.injuries), takesMedication: d.takesMedication, pregnancy: d.pregnancy, underProfessionalCare: d.underProfessionalCare, exerciseRestrictions: d.exerciseRestrictions.trim(), eatingDisorderHistory: d.eatingDisorderHistory }
+      : null,
+    limitations: [...d.limitations, ...(d.healthConsent && d.exerciseRestrictions.trim() ? [d.exerciseRestrictions.trim()] : [])],
+  };
+}
 
 /**
- * A small onboarding-only check, enough to stop the preview from presenting
- * calculated numbers as a prescription. The full eligibility layer (safety.ts)
- * replaces this when the engines are integrated.
- * TODO(main thread, phase 5): call safety.ts here instead.
+ * Uses the shared safety layer (safety.ts) so setup, Ask FitGain and the plan
+ * generators agree. "manual": no calculated targets (or a goal that is
+ * blocked); "limited": estimates are general and workouts stay gentle.
  */
 export function cautionFor(d: OnboardingDraft, today = todayKey()): Caution {
-  const reasons: string[] = [];
-  let level: Caution["level"] = "ok";
-  const bump = (l: "limited" | "manual", r: string) => { reasons.push(r); if (l === "manual" || level === "ok") level = l; };
-  const age = draftAge(d, today);
-  if (age !== null && age < 18) bump("manual", "Under 18: growing bodies need guidance from a doctor or dietitian, so FitGain won't calculate targets for you.");
-  if (d.healthConsent) {
-    if (d.pregnancy === "pregnant" || d.pregnancy === "postpartum") bump("manual", "Pregnancy or postpartum: energy and exercise needs change. Please follow your healthcare professional's advice.");
-    if (d.eatingDisorderHistory) bump("manual", "A history of disordered eating needs professional support. FitGain will track only and won't suggest restrictions.");
-    if (d.underProfessionalCare) bump("manual", "You are under professional care. Use the targets they gave you; FitGain can track them.");
-    if (d.conditions.trim() || d.takesMedication) bump("limited", "You noted a health condition or medication. Treat estimates as general, and check changes with your professional.");
-    if (d.injuries.trim() || d.exerciseRestrictions.trim()) bump("limited", "You noted an injury or exercise restriction. Exercises will respect it, and you should stop if anything hurts.");
-  }
-  if (d.weightKg && d.heightCm) {
-    const b = bmi(d.weightKg, d.heightCm);
-    const lose = d.goals.some((g) => g.kind === "weight_management");
-    if (b < 18.5 && lose) bump("manual", "Your weight is below the usual healthy range, so FitGain won't set weight-loss targets. A professional can advise on a safe plan.");
-  }
-  return { level, reasons };
+  const a = assessSafety(draftSafetyInput(d, today));
+  const issues = checkGoals(d.goals.map((g) => g.kind), a).filter((i) => i.kind === "blocked");
+  const rs = a.reasons.filter((r) => r.level !== "info");
+  const level: Caution["level"] = a.nutrition === "manual_only" || a.workout === "manual_only" || issues.length ? "manual"
+    : a.nutrition === "limited" || a.workout === "limited" ? "limited" : "ok";
+  return { level, reasons: [...rs.map((r) => r.en), ...issues.map((i) => i.en)], reasonsTa: [...rs.map((r) => r.ta), ...issues.map((i) => i.ta)] };
 }
 
 /* ------------------------------ plan preview ------------------------------ */
@@ -234,6 +236,8 @@ export interface PlanPreview {
   caution: Caution;
   /** Reference estimate of what you burn on a typical day. Not a target, and not a prescription. */
   maintenance: { bmr: number; tdee: number } | null;
+  /** the goal-specific estimate offered for approval after setup (nutrition engine); null when not appropriate */
+  goalPlan: { kcal: number; protein: number; weeklyChangeKg: number } | null;
   mealsPerDay: number | null;
   workoutDays: number[];
   recoveryDays: number[];
@@ -273,7 +277,16 @@ export function buildPreview(d: OnboardingDraft, today = todayKey()): PlanPrevie
     const nm = e.choice === "custom" ? e.label : i.en;
     return `${nm}${e.weightKg ? ` ${e.weightKg} kg` : ""}${e.quantity > 1 ? ` × ${e.quantity}` : ""}`;
   });
+  const n = computeNutrition({
+    sex: d.sex ?? "other", age, heightCm: d.heightCm, weightKg: d.weightKg, activityLevel: d.activity,
+    workoutsPerWeek: d.workoutsPerWeekNow, availableDays: d.workoutDays.length || null, experience: d.experience,
+    goals: d.goals.map((g) => ({ kind: g.kind, role: g.role })), health: draftSafetyInput(d, today).health,
+    limitations: d.limitations, dietPreset: d.preset, mealsPerDay: d.mealsPerDay, asOf: today,
+  });
+  const goalPlan = n.status === "calculated" && n.targets && caution.level !== "manual"
+    ? { kcal: n.targets.kcal, protein: n.targets.protein, weeklyChangeKg: n.energy?.expectedWeeklyChangeKg ?? 0 } : null;
   return {
+    goalPlan,
     goals, conflicts: detectConflicts(d.goals as { kind: (typeof FITNESS_GOALS)[number] }[]), caution, maintenance,
     mealsPerDay: d.mealsPerDay, workoutDays: [...d.workoutDays].sort(), recoveryDays: [0, 1, 2, 3, 4, 5, 6].filter((x) => !d.workoutDays.includes(x)),
     maxMinutes: d.maxMinutes, equipment, diet: d.preset, weeklyBudget: d.weeklyBudget, reminders, metrics,
@@ -287,7 +300,8 @@ export function buildPreview(d: OnboardingDraft, today = todayKey()): PlanPrevie
 }
 
 /* ------------------------------ finishing ------------------------------ */
-const splitList = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 40);
+function splitList(s: string): string[] { return splitListImpl(s); }
+const splitListImpl = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 40);
 
 /**
  * Step 10: writes the approved answers to the profile's real records in one

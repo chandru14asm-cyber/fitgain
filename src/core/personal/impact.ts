@@ -20,9 +20,9 @@ export interface Affected {
 }
 
 const A = {
-  targets: { id: "targets", en: "Nutrition targets (reference estimate only; never changed automatically)", ta: "ஊட்டச்சத்து இலக்குகள் (குறிப்பு மதிப்பீடு மட்டும்; தானாக மாறாது)", route: "/targets" },
+  targets: { id: "targets", en: "Nutrition targets (reference estimate only; never changed automatically)", ta: "ஊட்டச்சத்து இலக்குகள் (குறிப்பு மதிப்பீடு மட்டும்; தானாக மாறாது)", route: "/my-plan", generator: true },
   meals: { id: "meals", en: "Weekly meal plan and meal suggestions", ta: "வாராந்திர உணவுத் திட்டம், உணவு பரிந்துரைகள்", route: "/meal-generator", generator: true },
-  workoutPlan: { id: "workoutPlan", en: "Workout plan", ta: "பயிற்சித் திட்டம்", route: "/workout-plan", generator: true },
+  workoutPlan: { id: "workoutPlan", en: "Workout plan", ta: "பயிற்சித் திட்டம்", route: "/my-plan", generator: true },
   reminders: { id: "reminders", en: "Reminders (rescheduled)", ta: "நினைவூட்டல்கள் (மறுநேரமிடப்படும்)", route: "/reminders" },
   grocery: { id: "grocery", en: "Grocery list and budget", ta: "மளிகைப் பட்டியல், பட்ஜெட்", route: "/grocery" },
   dashboard: { id: "dashboard", en: "Home and progress screens", ta: "முகப்பு, முன்னேற்றத் திரைகள்" },

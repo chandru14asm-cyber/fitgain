@@ -355,10 +355,11 @@ export async function respond(db: FitGainDB, parsed: Parsed, now = new Date()): 
       return out(`Log your "${a.name}" preset for ${dayName(a.date as string, today)}?`, ["It is added as an extra meal with the preset's foods and amounts."], { summary: `Log preset: ${a.name}`, action: "log_preset", args: { presetId: a.presetId, date: a.date } });
 
     case "equipment": {
-      const [gear, exercises, plan] = await Promise.all([db.equipment.toArray(), db.exercises.toArray(), db.workoutPlan.toArray()]);
+      const [gear, exercises, plan, per] = await Promise.all([db.equipment.toArray(), db.exercises.toArray(), db.workoutPlan.toArray(), db.personalization.get("me")]);
       const active = gear.filter((g) => g.active);
-      const e = eligibility(exercises.filter((x) => x.kind === "strength"), active);
-      const gaps = planGaps(plan, exercises, active);
+      const access = { gymAccess: per?.workout.location === "gym" };
+      const e = eligibility(exercises.filter((x) => x.kind === "strength"), active, access);
+      const gaps = planGaps(plan, exercises, active, access);
       return out(`With ${active.map(describeGear).join(", ") || "no equipment"}, you can do ${e.doable.length} of ${e.doable.length + e.blocked.length} strength exercises in the app.${gaps.length ? ` ${gaps.length} exercise${gaps.length > 1 ? "s" : ""} in your plan need equipment you don't have; see Equipment for alternatives.` : " Everything in your plan fits your equipment."}`,
         ["Based on each exercise's listed equipment. Household items like a chair, towel or mat are assumed."]);
     }

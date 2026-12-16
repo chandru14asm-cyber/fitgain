@@ -86,7 +86,7 @@ export function StepHealth() {
         <Note icon="information-circle">{L("Skipped. FitGain will use general, cautious defaults. You can add this later in Personalization.", "தவிர்க்கப்பட்டது. FitGain பொதுவான, எச்சரிக்கையான இயல்புநிலையைப் பயன்படுத்தும். பிறகு 'தனிப்பயனாக்கம்' பகுதியில் சேர்க்கலாம்.")}</Note>
       )}
       {cautionFor(d).level !== "ok" && (
-        <Note tone="warn" icon="alert-circle">{cautionFor(d).reasons.join("\n\n")}</Note>
+        <Note tone="warn" icon="alert-circle">{L(cautionFor(d).reasons.join("\n\n"), cautionFor(d).reasonsTa.join("\n\n"))}</Note>
       )}
     </>
   );
@@ -113,7 +113,7 @@ export function StepPreview() {
           {p.caution.level === "manual"
             ? L("Automatic targets aren't appropriate for your situation, so FitGain will track only, and you can enter targets from a professional.\n\n", "உங்கள் நிலைக்கு தானியங்கி இலக்குகள் பொருந்தாது. FitGain கண்காணிப்பு மட்டும் செய்யும்; நிபுணர் தந்த இலக்குகளை நீங்கள் உள்ளிடலாம்.\n\n")
             : L("Take these figures as general guidance.\n\n", "இந்த எண்களை பொது வழிகாட்டுதலாக எடுத்துக்கொள்ளுங்கள்.\n\n")}
-          {p.caution.reasons.join("\n\n")}
+          {L(p.caution.reasons.join("\n\n"), p.caution.reasonsTa.join("\n\n"))}
         </Note>
       )}
       {sec(L("Goals", "இலக்குகள்"), 4, p.goals.length ? p.goals.map((g, i) => <Row key={i} gap={8}><T v="callout">{i + 1}. {g.name}</T>{g.role === "primary" && <Badge label={L("Main", "முதன்மை")} />}</Row>) : <T c="text2">{L("No goal chosen. Tracking only.", "இலக்கு இல்லை. கண்காணிப்பு மட்டும்.")}</T>)}
@@ -122,6 +122,7 @@ export function StepPreview() {
         <>
           <T v="callout">{L(`About ${p.maintenance.tdee} kcal a day is roughly what you burn.`, `நீங்கள் எரிப்பது சுமார் ${p.maintenance.tdee} கலோரி/நாள்.`)}</T>
           <T v="caption" c="text2">{L(`Resting about ${p.maintenance.bmr} kcal. Starting targets keep your weight steady (${showWeight(d.weightKg ?? 0, d.units.weight)}). A goal-specific plan, with its own protein, fat and carb targets, is shown for approval before it replaces these.`, `ஓய்வு நிலையில் சுமார் ${p.maintenance.bmr} கலோரி. தொடக்க இலக்குகள் உங்கள் எடையை நிலையாக வைக்கும் (${showWeight(d.weightKg ?? 0, d.units.weight)}). இலக்கு சார்ந்த திட்டம் இவற்றை மாற்றும் முன் ஒப்புதலுக்குக் காட்டப்படும்.`)}</T>
+          {p.goalPlan && <T v="callout">{L(`Goal plan offered after setup: about ${p.goalPlan.kcal} kcal and ${p.goalPlan.protein} g protein a day${p.goalPlan.weeklyChangeKg ? `, roughly ${p.goalPlan.weeklyChangeKg > 0 ? "+" : ""}${p.goalPlan.weeklyChangeKg} kg a week (an estimate, not a promise)` : ""}. Review and approve it in More → Your personal plan.`, `அமைப்புக்குப் பின் வழங்கப்படும் இலக்குத் திட்டம்: நாளொன்றுக்கு சுமார் ${p.goalPlan.kcal} கலோரி, ${p.goalPlan.protein} கி புரதம். மேலும் → உங்கள் தனிப்பட்ட திட்டம் பகுதியில் பார்த்து ஒப்புதல் அளிக்கலாம்.`)}</T>}
         </>
       ) : <T c="text2">{L("Not enough information for an estimate.", "மதிப்பீட்டுக்கு போதிய தகவல் இல்லை.")}</T>)}
       {sec(L("Meals", "உணவு"), 5, (

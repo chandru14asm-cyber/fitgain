@@ -28,7 +28,7 @@ export function ImpactCard({ areas, lang, onDone }: { areas: ChangeArea[]; lang:
       <Button kind="secondary" icon="refresh-outline" title={L("Update future reminders to match", "எதிர்கால நினைவூட்டல்களைப் புதுப்பி")}
         onPress={() => choose("update", async () => { const r = await syncReminderRoutine(getDB()); setMsg(r.length ? r.join(". ") + "." : L("Reminders already match.", "நினைவூட்டல்கள் ஏற்கனவே பொருந்துகின்றன.")); })} />
       {gen.length > 0 && <Button icon="sparkles-outline" title={L("Generate a new plan (you approve it first)", "புதிய திட்டம் உருவாக்கு (முதலில் நீங்கள் ஏற்கலாம்)")} onPress={() => choose("generate", () => { onDone(); router.push(gen[0].route as never); })} />}
-      {items.filter((i) => i.route).slice(0, 4).map((i) => <Button key={i.id} small kind="secondary" title={L(`Review: ${i.en.split(" (")[0]}`, `பார்: ${i.ta.split(" (")[0]}`)} onPress={() => router.push(i.route as never)} />)}
+      {items.filter((i, k) => i.route && items.findIndex((x) => x.route === i.route) === k).slice(0, 4).map((i) => <Button key={i.id} small kind="secondary" title={L(`Review: ${i.en.split(" (")[0]}`, `பார்: ${i.ta.split(" (")[0]}`)} onPress={() => router.push(i.route as never)} />)}
       {msg && <Note tone="accent" icon="information-circle">{msg}</Note>}
       <Button small kind="secondary" title={L("Close", "மூடு")} onPress={onDone} />
     </Card>

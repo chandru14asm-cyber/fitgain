@@ -12,6 +12,7 @@ import { run } from "@/state/ui";
 import { Badge, Button, Card, Chip, Empty, Input, Note, Row, Screen, T } from "@/ui/kit";
 import { tx } from "@/ui/dashboard/widgets";
 import { DateField } from "@/ui/DateField";
+import { ImpactCard } from "@/ui/personalization/ImpactCard";
 
 export default function Journey() {
   const { today } = useClock();
@@ -19,6 +20,7 @@ export default function Journey() {
   const d = useLive(async (db) => ({ tl: await timeline(db, today), goals: await activeGoals(db) }), [today]);
   const [draft, setDraft] = useState<PhaseDraft | null>(null);
   const [proposal, setProposal] = useState<TransitionProposal | null>(null);
+  const [started, setStarted] = useState(false);
   if (!d) return null;
   const { tl, goals } = d;
   const active = tl.find((x) => x.phase.status === "active");
@@ -64,7 +66,7 @@ export default function Journey() {
             </Card>
             <Row gap={10}>
               <Button kind="secondary" title="Back" style={{ flex: 1 }} onPress={() => setProposal(null)} />
-              <Button title={tx(lang, "Confirm and start", "உறுதிசெய்து தொடங்கு")} style={{ flex: 1 }} onPress={() => run(async () => { await activateTransition(getDB(), proposal, today); setProposal(null); setDraft(null); }, "Phase started")} />
+              <Button title={tx(lang, "Confirm and start", "உறுதிசெய்து தொடங்கு")} style={{ flex: 1 }} onPress={() => run(async () => { await activateTransition(getDB(), proposal, today); setProposal(null); setDraft(null); setStarted(true); }, "Phase started")} />
             </Row>
           </>
         )}
@@ -74,6 +76,7 @@ export default function Journey() {
 
   return (
     <Screen title={tx(lang, "Fitness journey", "உடற்பயணம்")}>
+      {started && <ImpactCard areas={["goals"]} lang={lang} onDone={() => setStarted(false)} />}
       <Note icon="information-circle-outline">{tx(lang, "Phases group your history. Moving to a new phase keeps every record and saves your plans first. Figures below come only from what you logged.", "நிலைகள் உங்கள் வரலாற்றைத் தொகுக்கின்றன. புதிய நிலைக்கு மாறினாலும் பதிவுகள் அப்படியே இருக்கும்.")}</Note>
       {tl.length === 0 ? (
         <Empty icon="trail-sign-outline" title={tx(lang, "No phase yet", "இன்னும் நிலை இல்லை")} body={tx(lang, "Start a phase from your goals. This doesn't add any past activity.", "உங்கள் இலக்குகளிலிருந்து தொடங்குங்கள்.")}

@@ -18,6 +18,8 @@ export default function Personalization() {
       <Group title={L("You", "நீங்கள்")}>
         <ListItem icon="person-outline" title={L("Personal information", "தனிப்பட்ட தகவல்")} subtitle={L("Name, age, height, time zone", "பெயர், வயது, உயரம், நேர மண்டலம்")} onPress={sec("personal")} />
         <ListItem icon="flag-outline" title={L("Fitness goals", "ஃபிட்னஸ் இலக்குகள்")} subtitle={goals?.length ? goals.map((g) => goalName(g, lang)).join(", ") : L("None chosen", "தேர்வு இல்லை")} onPress={go("/fitness-goals")} />
+        <ListItem icon="sparkles-outline" title={L("Your personal plan", "உங்கள் தனிப்பட்ட திட்டம்")} subtitle={L("Targets and weekly workouts for your goals", "உங்கள் இலக்குகளுக்கான இலக்குகள், பயிற்சிகள்")} onPress={go("/my-plan")} />
+        <ListItem icon="trail-sign-outline" title={L("Fitness journey", "உடற்பயணம்")} subtitle={L("Your current phase and history", "தற்போதைய நிலை, வரலாறு")} onPress={go("/journey")} />
         <ListItem icon="pulse-outline" title={L("Fitness today", "இன்றைய ஃபிட்னஸ்")} subtitle={L("Activity level, experience, limitations", "செயல்பாட்டு நிலை, அனுபவம், வரம்புகள்")} onPress={sec("fitness")} />
         <ListItem icon="medkit-outline" title={L("Health considerations", "சுகாதார கருத்துகள்")} subtitle={L("Optional, with your consent", "விருப்பம், உங்கள் ஒப்புதலுடன்")} onPress={sec("health")} />
       </Group>
@@ -33,6 +35,7 @@ export default function Personalization() {
         <ListItem icon="moon-outline" title={L("Lifestyle schedule", "வாழ்க்கை அட்டவணை")} subtitle={L("Work, sleep, rest days", "வேலை, தூக்கம், ஓய்வு நாட்கள்")} onPress={sec("lifestyle")} />
       </Group>
       <Group title={L("App", "ஆப்")}>
+        <ListItem icon="grid-outline" title={L("Home screen cards", "முகப்புத் திரை அட்டைகள்")} onPress={go("/dashboard-edit")} />
         <ListItem icon="language-outline" title={L("Language and units", "மொழி, அலகுகள்")} onPress={sec("units")} />
         <ListItem icon="notifications-outline" title={L("Notification preferences", "அறிவிப்பு விருப்பங்கள்")} onPress={go("/notification-settings")} />
         <ListItem icon="lock-closed-outline" title={L("Privacy settings", "தனியுரிமை அமைப்புகள்")} onPress={go("/privacy")} />

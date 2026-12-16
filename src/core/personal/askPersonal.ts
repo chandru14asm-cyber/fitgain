@@ -1,4 +1,6 @@
 import type { FitGainDB } from "../db";
+import { personalBasis, safetyInputOf } from "./recommend";
+import { assessSafety, bmiOf, checkGoals } from "./safety";
 import { addDays, rangeKeys, todayKey, uid } from "../time";
 import { avg7, dailyWeights, latestWeight } from "../analytics";
 import { dayNutrients } from "../mealLog";
@@ -72,18 +74,22 @@ export async function respondPersonal(db: FitGainDB, p: PersonalParsed, today = 
       const kind = p.args.kind as FitnessGoal;
       const name = FITNESS_GOAL_INFO[kind].name;
       if (focus.primary === kind && focus.source === "goals") return out(`${name} is already your main goal.`);
-      // a weight-loss goal is never set up automatically for someone who is already underweight
-      if (kind === "weight_management" && profile) {
-        const w = latestWeight(await db.weights.toArray());
-        const bmi = w ? w.kg / (profile.heightCm / 100) ** 2 : null;
-        if (bmi !== null && bmi < 18.5) {
-          return out("I can't set a weight-loss goal for you: your latest weight is below the healthy range for your height. Please talk to a doctor or registered dietitian about what's right for you. You can still track food, sleep and activity.", [`BMI from your latest weigh-in: ${bmi.toFixed(1)} (below 18.5).`]);
+      // the shared safety layer decides; e.g. a weight-loss goal is never set up for someone underweight
+      {
+        const b = await personalBasis(db);
+        const si = safetyInputOf(b);
+        const goalsAfter = [...si.goals.filter((g) => g !== focus.primary), kind];
+        const issues = checkGoals(goalsAfter, assessSafety({ ...si, goals: goalsAfter, primaryGoal: kind })).filter((i) => i.kind === "blocked");
+        if (issues.length) {
+          const bmi = bmiOf(b.heightCm, b.weightKg);
+          return out(`I can't set that goal for you. ${issues.map((i) => i.en).join(" ")} Please talk to a doctor or registered dietitian about what's right for you. You can still track food, sleep and activity.`,
+            bmi != null ? [`BMI from your latest weigh-in: ${bmi.toFixed(1)}.`] : []);
         }
       }
       const current = goals.find((g) => g.role === "primary");
       return out(
         `Make ${name.toLowerCase()} your main goal${current ? ` instead of ${FITNESS_GOAL_INFO[current.kind].name.toLowerCase()}` : ""}?`,
-        [current ? "The old goal is kept in your goal history as replaced, with its records." : "Your other goals stay as they are.", "Your targets, meal plan and workout plan are not changed by this. Review them afterwards in Fitness goals."],
+        [current ? "The old goal is kept in your goal history as replaced, with its records." : "Your other goals stay as they are.", "Your targets, meal plan and workout plan are not changed by this. Review them afterwards in Your personal plan."],
         { summary: `Main goal: ${name}`, action: "me_goal_change", args: { kind } },
       );
     }

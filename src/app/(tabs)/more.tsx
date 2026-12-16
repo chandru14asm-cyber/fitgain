@@ -15,6 +15,7 @@ export default function More() {
       <Group>
         <ListItem icon="person-circle" title={profile?.name || "Profile"} subtitle={profile ? `${profile.heightCm} cm · start ${profile.startWeightKg} kg · goal ${profile.targetWeights.longTerm} kg` : undefined} onPress={() => router.push("/profile")} />
         <ListItem icon="color-wand-outline" iconColor={c.accent} title="Personalization" subtitle="Goals, food, workouts, schedule and units" onPress={() => router.push("/personalization")} />
+        <ListItem icon="sparkles-outline" iconColor={c.accent} title="Your personal plan" subtitle="Targets and workouts from your goals; you approve changes" onPress={() => router.push("/my-plan")} />
         <ListItem icon="trophy-outline" iconColor={c.accent} title="Fitness goals" subtitle="Main goal, priorities, history" onPress={() => router.push("/fitness-goals")} />
         <ListItem icon="alarm-outline" title="Wake-up alarm" subtitle="Morning alarm time and days" onPress={() => router.push("/wake-alarm")} />
         <ListItem icon="people-outline" title="Profiles" subtitle="Switch, add or delete profiles on this phone" onPress={() => router.push("/profiles")} />

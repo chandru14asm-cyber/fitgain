@@ -88,7 +88,7 @@ function activeGear(equipment: Equipment[]) { return equipment.filter((g) => g.a
 
 function gearOk(ex: Exercise, gear: Equipment[], location: WorkoutInput["location"]): boolean {
   const g = activeGear(gear);
-  if (missingFor(ex, g).length) return false;
+  if (missingFor(ex, g, { gymAccess: location === "gym" }).length) return false;
   const t = ex.equipment.toLowerCase();
   const other = g.filter((x) => x.type === "other").map((x) => x.name.toLowerCase());
   if (/^gym /.test(t)) return other.some((n) => /machine|cable|gym|treadmill|bike/.test(n)) || location === "gym";
@@ -101,6 +101,7 @@ function gearLabel(ex: Exercise, gear: Equipment[]): string {
   const needs = exerciseNeeds(ex);
   if (!needs.length) return /^gym /i.test(ex.equipment) ? ex.equipment.replace(/^gym /i, "Gym ") : "Bodyweight";
   const parts = needs.map((n) => {
+    if (n.match) return ex.equipment.replace(/^gym /i, "Gym ");
     const own = g.filter((x) => x.type === n.type).sort((a, b) => (b.weightKg ?? 0) - (a.weightKg ?? 0));
     if (!own.length) return n.label;
     const top = own[0];

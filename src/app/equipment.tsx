@@ -14,15 +14,15 @@ import { Badge, Button, Card, Chip, IconButton, Input, Note, Row, Screen, Steppe
 export default function EquipmentScreen() {
   const db = getDB();
   const d = useLive(async (x) => {
-    const [gear, exercises, plan] = await Promise.all([x.equipment.toArray(), x.exercises.toArray(), x.workoutPlan.toArray()]);
-    return { gear: gear.sort((a, b) => a.createdAt - b.createdAt), exercises, plan };
+    const [gear, exercises, plan, per] = await Promise.all([x.equipment.toArray(), x.exercises.toArray(), x.workoutPlan.toArray(), x.personalization.get("me")]);
+    return { gear: gear.sort((a, b) => a.createdAt - b.createdAt), exercises, plan, gymAccess: per?.workout.location === "gym" };
   }, []);
   const [adding, setAdding] = useState<Partial<Equipment> | null>(null);
   if (!d) return <Screen><T c="text2">Loading…</T></Screen>;
   const active = d.gear.filter((g) => g.active);
   const strength = d.exercises.filter((e) => e.kind === "strength");
-  const el = eligibility(strength, active);
-  const gaps = planGaps(d.plan, d.exercises, active);
+  const el = eligibility(strength, active, { gymAccess: d.gymAccess });
+  const gaps = planGaps(d.plan, d.exercises, active, { gymAccess: d.gymAccess });
 
   return (
     <Screen padBottom={false}>

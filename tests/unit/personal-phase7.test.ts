@@ -129,7 +129,7 @@ describe("Ask FitGain about the person", () => {
     await db.weights.add(wt("2026-12-10", 58)); // BMI ≈ 16.9
     const e = await ask(db, "change my goal to weight loss");
     expect(e.proposal).toBeNull();
-    expect(e.answer).toMatch(/can't set a weight-loss goal/);
+    expect(e.answer).toMatch(/can't set that goal.*underweight range/);
   });
   it("sets the training place on confirmation and can undo", async () => {
     const db = await freshDB();
