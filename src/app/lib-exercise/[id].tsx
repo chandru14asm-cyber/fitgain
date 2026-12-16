@@ -9,6 +9,7 @@ import { useLive } from "@/state/live";
 import { run } from "@/state/ui";
 import { Badge, Button, Card, Group, ListItem, Note, Row, Screen, T } from "@/ui/kit";
 import { DemoPlayer } from "@/ui/media/DemoPlayer";
+import { OfflineClips } from "@/ui/workout/OfflineClips";
 import { breathingOf, tempoOf } from "@/core/library/meta";
 
 export default function LibExercise() {
@@ -36,6 +37,7 @@ export default function LibExercise() {
             : <Button small kind="secondary" icon="download-outline" title="Save offline" onPress={() => run(async () => { const r = await downloadExercises(getDB(), [ex.id], assetIO); if (r.failed.length) throw new Error(r.failed[0].error); }, "Saved on this phone")} />}</View>
         </Row>
       </Card>
+      <OfflineClips exerciseId={ex.id} />
       <Card style={{ gap: 4 }}>
         <T v="caption" c="text2">Muscles</T>
         <T v="callout">Main: {ex.primary.join(", ")}</T>
