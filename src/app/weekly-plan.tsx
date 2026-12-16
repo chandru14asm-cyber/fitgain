@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { getDB } from "@/core/db";
+import { inr, weeklyPlanCost } from "@/core/planCost";
 import { analysePlanDay } from "@/core/planAnalysis";
 import { formatQty, nutrientsFor } from "@/core/nutrition";
 import { formatTime12, timeToMinutes, todayKey, weekday, WEEKDAYS, WEEKDAYS_SHORT } from "@/core/time";
@@ -20,12 +21,17 @@ export default function WeeklyPlan() {
   const [wd, setWd] = useState(weekday(todayKey()));
   const targets = useTargets(todayKey());
   const data = useLive(async (db) => {
-    const [templates, foods] = await Promise.all([db.mealTemplates.toArray(), db.foods.toArray()]);
-    return { templates, foods: new Map(foods.map((f) => [f.id, f])) };
+    const [templates, foods, recipes, prices, inventory] = await Promise.all([db.mealTemplates.toArray(), db.foods.toArray(), db.recipes.toArray(), db.prices.toArray(), db.inventory.toArray()]);
+    const fm = new Map(foods.map((f) => [f.id, f]));
+    const cost = weeklyPlanCost(templates, fm, new Map(recipes.map((r) => [r.id, r])), new Map(prices.map((p) => [p.foodId, p])), new Map(inventory.map((i) => [i.foodId, i])));
+    return { templates, foods: fm, cost };
   }, []);
   if (!data || !targets) return <Screen><T c="text2">Loading…</T></Screen>;
   const all = ORDER.map((d) => analysePlanDay(d, data.templates, data.foods, targets));
   const day = all.find((a) => a.weekday === wd)!;
+  const cost = data.cost;
+  const dayCost = cost.days[wd];
+  const mealCost = new Map(dayCost.meals.map((m) => [m.templateId, m.cost]));
   const meals = data.templates.filter((t) => t.weekday === wd).sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
   return (
@@ -41,11 +47,38 @@ export default function WeeklyPlan() {
                 <T v="caption" style={{ fontWeight: "700" }}>{WEEKDAYS_SHORT[a.weekday]}</T>
                 <T v="caption">{Math.round(a.totals.kcal)}</T>
                 <T v="caption" c={a.proteinStatus === "below" ? "warn" : "text2"}>{Math.round(a.totals.protein)}g</T>
+                <T v="caption" c="text3">{inr(cost.days[a.weekday].cost)}</T>
               </Pressable>
             );
           })}
         </Row>
-        <T v="caption" c="text3">Estimated from IFCT 2017 ingredients and standard recipes. Amber protein = below target.</T>
+        <T v="caption" c="text3">Estimated from IFCT 2017 ingredients and standard recipes. Amber protein = below target. ₹ = approx food cost of that day.</T>
+      </Card>
+
+      <Card style={{ gap: 8 }} accessibilityLabel={`Approximate weekly grocery expense ${inr(cost.shopCost)}`}>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <T v="caption" c="text2">Approx weekly grocery expense</T>
+            <T v="title2">{inr(cost.shopCost)}</T>
+          </View>
+          <View style={{ alignItems: "flex-end" }}>
+            <T v="caption" c="text2">To buy after kitchen stock</T>
+            <T v="headline">{inr(cost.toBuyCost)}</T>
+          </View>
+        </Row>
+        <T v="caption" c="text2">Food actually eaten this week ≈ {inr(cost.eatCost)} (≈ {inr(cost.eatCost / 7)} a day, ≈ {inr((cost.eatCost * 30) / 7)} a month). The shopping figure is higher because amounts are rounded up to what you can buy.</T>
+        {cost.byCategory.length > 0 && (
+          <Row gap={6} wrap>
+            {cost.byCategory.map((b) => <Badge key={b.category} tone="muted" label={`${b.category} ${inr(b.cost)}`} />)}
+          </Row>
+        )}
+        <T v="caption" c={cost.usesEstimates ? "warn" : "text3"}>
+          {cost.usesEstimates
+            ? `${cost.estimatedCount} of ${cost.pricedCount} prices are starting estimates (Tamil Nadu retail), not your prices. Enter what you pay in Grocery for a better figure.`
+            : "All prices are ones you entered."}
+          {cost.unpriced.length > 0 ? ` No price yet for: ${cost.unpriced.map((u) => u.name).join(", ")}. These are left out, so the real total is a bit higher.` : ""}
+        </T>
+        <Button kind="secondary" icon="cart-outline" title="Open this week's grocery list" onPress={() => router.push("/grocery")} />
       </Card>
 
       <Card style={{ gap: 8 }}>
@@ -55,6 +88,7 @@ export default function WeeklyPlan() {
           <Badge tone={day.proteinStatus === "meets" ? "accent" : "warn"} label={day.proteinStatus === "meets" ? "Protein met" : "Protein short"} />
         </Row>
         <MacroLine n={day.totals} />
+        <T v="caption" c="text2">Approx food cost for {WEEKDAYS[wd]}: {inr(dayCost.cost)}</T>
         {day.additions.length > 0 && (
           <View style={{ backgroundColor: c.accentSoft, borderRadius: 12, padding: 10, gap: 4 }}>
             <T v="sub" style={{ fontWeight: "700" }}>Optional additions to close the gap</T>
@@ -71,6 +105,7 @@ export default function WeeklyPlan() {
               <T v="caption" c="text2">{formatTime12(m.time)}</T>
               <T v="headline">{m.title}</T>
             </View>
+            {mealCost.get(m.id) != null && <T v="caption" c="text2" style={{ marginRight: 8 }}>≈ {inr(mealCost.get(m.id)!)}</T>}
             <Ionicons name="create-outline" size={20} color={c.accent} />
           </Row>
           {m.items.map((it, idx) => {
