@@ -267,3 +267,13 @@ What was run here: 138 unit/integration tests on real SQLite (node:sqlite), stri
 | Not possible here | iOS native build verification: needs a Codemagic run (no Mac in this environment) |
 
 Smaller Android APK: `-PreactNativeArchitectures=arm64-v8a` builds only for 64-bit phones (almost every phone since 2017), about 79 MB instead of 171 MB.
+
+## Grocery and budget upgrade (food preferences, thread B)
+
+- Grocery rows for every category (poultry, meat, fish and seafood, eggs, nuts and seeds, dried fruit, dairy, produce, grains and pulses), by category or by storage place.
+- Prices can be per kg, litre, piece or packet (packet needs the pack size). Quantities show as g/kg, ml/L, pieces or whole packets.
+- Foods with an `edibleFraction` (bone-in meat, whole fish, shell eggs) are bought by purchase weight, so the list and cost cover the bone, shell and skin.
+- Cost metrics: price per kg, per meal, per day/week/month, per 100 kcal and per 10 g protein. Only prices the user entered (or the old seeded estimates) are used; foods with no price show "add price" and are left out of totals.
+- Storage class and shelf life per food (`src/core/storage.ts`) with "use soon" reminders in Grocery and Inventory. Age counts from the day a purchase was ticked or stock was raised (meta key `stockedAt`). General guidance only.
+- `nuts-seeds` screen: nuts, seeds and dried fruit in g, pieces, tsp or tbsp with real nutrition, omega-3 only when known, cost when priced, added to today's meal as planned or eaten. Foods excluded by Food preferences are hidden.
+- `gramsPerUnit` now derives a missing teaspoon or tablespoon from the other (1 tbsp = 3 tsp). No migration; `PriceEntry` gained optional `packetSize` and `per: "packet"`.

@@ -23,10 +23,11 @@ export function gramsPerUnit(food: Pick<Food, "baseUnit" | "unitGrams">, unit: U
       return food.baseUnit === "ml" ? 1 : u.ml ?? null;
     case "cup":
       return u.cup ?? (food.baseUnit === "ml" ? STD_ML.cup : null);
+    // 1 tbsp = 3 tsp: fill a missing spoon from the other so nuts/seeds can be measured in either
     case "tbsp":
-      return u.tbsp ?? (food.baseUnit === "ml" ? STD_ML.tbsp : null);
+      return u.tbsp ?? (u.tsp ? u.tsp * 3 : food.baseUnit === "ml" ? STD_ML.tbsp : null);
     case "tsp":
-      return u.tsp ?? (food.baseUnit === "ml" ? STD_ML.tsp : null);
+      return u.tsp ?? (u.tbsp ? u.tbsp / 3 : food.baseUnit === "ml" ? STD_ML.tsp : null);
     case "piece":
       return u.piece ?? null;
     case "serving":

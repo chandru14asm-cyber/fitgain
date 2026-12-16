@@ -447,7 +447,9 @@ export const PriceEntry = z.object({
   foodId: z.string(),
   /** INR per kg, per litre, or per piece */
   price: z.number().min(0),
-  per: z.enum(["kg", "litre", "piece"]),
+  per: z.enum(["kg", "litre", "piece", "packet"]),
+  /** for per = "packet": grams (or ml) in one packet; required so a price can be turned into cost per kg */
+  packetSize: z.number().positive().optional(),
   estimated: z.boolean(),
   updatedAt: z.number(),
 });

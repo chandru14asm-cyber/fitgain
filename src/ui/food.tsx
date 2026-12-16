@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, TextInput, View } from "react-native";
 import type { Food, Nutrients, Unit } from "@/core/types";
-import { availableUnits, formatQty, nutrientsFor, UNIT_LABEL } from "@/core/nutrition";
+import { availableUnits, formatQty, gramsPerUnit, nutrientsFor, UNIT_LABEL } from "@/core/nutrition";
 import { searchFoods } from "@/core/search";
 import { useFoods } from "@/state/hooks";
 import { useLive } from "@/state/live";
@@ -37,7 +37,7 @@ export function QtyPicker({ food, qty, unit, setQty, setUnit }: { food: Food; qt
       <Stepper label="Quantity" value={qty} onChange={setQty} step={stepFor(unit)} decimals={unit === "g" || unit === "ml" ? 0 : 2} max={5000} />
       <Row wrap gap={6}>
         {units.map((u) => {
-          const per = u === "g" || u === "ml" ? "" : ` (${Math.round(((food.unitGrams as Record<string, number | undefined>)[u] ?? (u === "cup" ? 240 : u === "tbsp" ? 15 : 5)))} ${food.baseUnit})`;
+          const per = u === "g" || u === "ml" ? "" : ` (${Math.round((gramsPerUnit(food, u) ?? (u === "cup" ? 240 : u === "tbsp" ? 15 : 5)) * 10) / 10} ${food.baseUnit})`;
           return <Chip key={u} label={`${UNIT_LABEL[u]}${per}`} on={u === unit} onPress={() => setUnit(u)} />;
         })}
       </Row>

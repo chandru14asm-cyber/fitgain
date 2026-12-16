@@ -33,8 +33,11 @@ export async function loadGrocery(db: FitGainDB, period: GroceryPeriod, today: s
   const rows = buildGroceryList(needs, foods, prices, inventory, { useInventory });
   const ws = weekStart(today);
   const spent = (from: string, to: string) => purchases.filter((p) => p.date >= from && p.date <= to).reduce((a, p) => a + p.amount, 0);
+  const stockedAtM = await db.meta.get("stockedAt");
   return {
-    rows, prices, extras, start: dates[0],
+    rows, prices, extras, start: dates[0], foods, inventory,
+    stockedAt: (stockedAtM?.value as Record<string, number> | undefined) ?? {},
+    days: dates.length,
     checks: new Map(checksA.map((c) => [c.id, c])),
     budget: (budget?.value as number | null | undefined) ?? null,
     spentToday: spent(today, today),
@@ -49,7 +52,7 @@ export async function loadGrocery(db: FitGainDB, period: GroceryPeriod, today: s
  * inventory; unticking reverses both. All in one transaction.
  */
 export async function togglePurchased(db: FitGainDB, row: GroceryRow, id: string, today: string, actualPrice: number | null) {
-  await db.transaction("rw", db.groceryChecks, db.purchases, db.inventory, async () => {
+  await db.transaction("rw", db.groceryChecks, db.purchases, db.inventory, db.meta, async () => {
     const cur = await db.groceryChecks.get(id);
     if (cur?.purchased) {
       await db.groceryChecks.put({ ...cur, purchased: false });
@@ -66,6 +69,7 @@ export async function togglePurchased(db: FitGainDB, row: GroceryRow, id: string
       await db.purchases.put({ id: `pc_${id}`, date: today, foodId: row.foodId, qty, unit: row.unit, amount, addToInventory: true });
       const inv = await db.inventory.get(row.foodId);
       await db.inventory.put({ foodId: row.foodId, qty: (inv && inv.unit === row.unit ? inv.qty : 0) + qty, unit: row.unit, updatedAt: Date.now() });
+      await markStocked(db, row.foodId);
     }
   });
 }
@@ -101,4 +105,14 @@ export async function deductEaten(db: FitGainDB, today: string) {
     await db.meta.put({ key: `deducted:${today}`, value: Date.now() });
   });
   return used.size;
+}
+
+/** Day each food was last stocked (ms), used for perishable reminders. */
+export async function loadStockedAt(db: FitGainDB): Promise<Record<string, number>> {
+  return ((await db.meta.get("stockedAt"))?.value as Record<string, number> | undefined) ?? {};
+}
+
+export async function markStocked(db: FitGainDB, foodId: string, at = Date.now()) {
+  const cur = await loadStockedAt(db);
+  await db.meta.put({ key: "stockedAt", value: { ...cur, [foodId]: at } });
 }
