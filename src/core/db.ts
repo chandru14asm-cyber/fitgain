@@ -1,4 +1,5 @@
 import type * as P from "./personal/types";
+import type * as M from "./media/types";
 import type {
   Profile, Targets, Preferences, Food, Recipe, MealTemplate, MealLog, Substitution,
   Exercise, WorkoutPlanDay, WorkoutSession, SetLog, WeightRecord, BodyMeasurement,
@@ -100,6 +101,8 @@ export const SCHEMA: Record<string, TableDef> = {
   fitPhases: { pk: "id", cols: [c("status"), c("startDate")], indexes: [{ cols: ["startDate"] }] },
   workoutPlanVersions: { pk: "id", cols: [c("createdAt", "INTEGER"), c("archived", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
   dashboard: { pk: "id" },
+  // v9: visual workout trainer media (original animations need no row; filmed clips from manifests)
+  exerciseMedia: { pk: "id", cols: [c("exerciseId"), c("manifestId")], indexes: [{ cols: ["exerciseId"] }, { cols: ["manifestId"] }] },
 };
 
 export const ALL_TABLES = [
@@ -110,7 +113,7 @@ export const ALL_TABLES = [
   "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions",
   "journal", "goals", "corrections", "exerciseAssets",
   "dietSettings", "foodRules", "foodCategories",
-  "personalization", "fitGoals", "fitPhases", "workoutPlanVersions", "dashboard",
+  "personalization", "fitGoals", "fitPhases", "workoutPlanVersions", "dashboard", "exerciseMedia",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -188,6 +191,13 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 8,
     up: async (d) => {
       for (const name of ["personalization", "fitGoals", "fitPhases", "workoutPlanVersions", "dashboard"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
+    },
+  },
+  {
+    // Visual workout trainer: exercise media records (filmed clips with licence info). Additive only.
+    version: 9,
+    up: async (d) => {
+      for (const sql of createTableSql("exerciseMedia", SCHEMA.exerciseMedia)) await d.exec(sql);
     },
   },
 ];
@@ -406,6 +416,7 @@ export class FitGainDB {
   fitPhases: Table<P.FitPhase>;
   workoutPlanVersions: Table<P.WorkoutPlanVersion>;
   dashboard: Table<P.DashboardPrefs>;
+  exerciseMedia: Table<M.ExerciseMedia>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -437,6 +448,7 @@ export class FitGainDB {
     this.fitPhases = t("fitPhases");
     this.workoutPlanVersions = t("workoutPlanVersions");
     this.dashboard = t("dashboard");
+    this.exerciseMedia = t("exerciseMedia");
   }
 
   table(name: TableName): Table<unknown, unknown> {

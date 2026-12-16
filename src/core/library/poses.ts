@@ -59,7 +59,7 @@ export const POSES = {
   walk: { head: [60, 13], neck: [60, 21], hip: [60, 43], knee: [68, 58], ankle: [64, 72], elbow: [54, 34], hand: [64, 38], knee2: [54, 58], ankle2: [46, 70] },
 } satisfies Record<string, Pose>;
 export type PoseName = keyof typeof POSES;
-export type Prop = "none" | "dumbbell" | "band";
+export type Prop = "none" | "dumbbell" | "band" | "barbell" | "kettlebell" | "machine";
 
 export type Shape =
   | { t: "line"; x1: number; y1: number; x2: number; y2: number; w: number; o: number; dash?: boolean }
@@ -80,6 +80,9 @@ export function poseShapes(p: Pose, prop: Prop = "none"): Shape[] {
   out.push(L(p.neck, p.elbow), L(p.elbow, p.hand));
   out.push({ t: "circle", cx: p.head[0], cy: p.head[1], r: 5.5, o: 1 });
   if (prop === "dumbbell") out.push(L([p.hand[0] - 4, p.hand[1]], [p.hand[0] + 4, p.hand[1]], 4.5));
+  if (prop === "barbell") out.push(L([p.hand[0] - 14, p.hand[1]], [p.hand[0] + 14, p.hand[1]], 2.5), L([p.hand[0] - 14, p.hand[1] - 5], [p.hand[0] - 14, p.hand[1] + 5], 4), L([p.hand[0] + 14, p.hand[1] - 5], [p.hand[0] + 14, p.hand[1] + 5], 4));
+  if (prop === "kettlebell") out.push({ t: "circle", cx: p.hand[0], cy: p.hand[1] + 5, r: 4, o: 1 });
+  if (prop === "machine") out.push(L([96, VIEW.ground], [96, 10], 2, 0.5), L([96, 10], [p.hand[0], p.hand[1]], 1.5, 0.6, true));
   if (prop === "band") out.push(L(p.hand, [Math.max(4, p.hand[0] - 34), p.hand[1]], 1.5, 0.8, true));
   return out;
 }

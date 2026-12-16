@@ -1,12 +1,17 @@
 import type { EquipmentType } from "../types";
 import type { PoseName, Prop } from "./poses";
 
-export const LIB_CATEGORIES = ["dumbbell", "bodyweight", "band", "mobility", "warmup", "cooldown", "stretching"] as const;
+export const LIB_CATEGORIES = ["bodyweight", "dumbbell", "barbell", "machine", "band", "kettlebell", "cardio", "mobility", "warmup", "cooldown", "stretching"] as const;
 export type LibCategory = (typeof LIB_CATEGORIES)[number];
 export const CATEGORY_LABEL: Record<LibCategory, string> = {
   dumbbell: "Dumbbell", bodyweight: "Bodyweight", band: "Resistance band", mobility: "Mobility",
   warmup: "Warm-up", cooldown: "Cool-down", stretching: "Stretching",
+  barbell: "Barbell", machine: "Gym machine", kettlebell: "Kettlebell", cardio: "Cardio",
 };
+export const LOCATIONS_LIB = ["home", "gym", "outdoors"] as const;
+export type LibLocation = (typeof LOCATIONS_LIB)[number];
+export const OBJECTIVES = ["strength", "muscle", "endurance", "mobility", "fat_loss_support", "general_fitness"] as const;
+export type LibObjective = (typeof OBJECTIVES)[number];
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 
 export interface LibExercise {
@@ -30,6 +35,22 @@ export interface LibExercise {
   planId?: string;
   /** Hold / time-based rather than reps */
   timed?: boolean;
+  /* ---- visual trainer fields (optional; defaults in src/core/library/meta.ts) ---- */
+  nameTa?: string;
+  /** e.g. "2 s down, 1 s pause, 1 s up" */
+  tempo?: string;
+  breathing?: string;
+  /** what correct form looks like (posture, range, control) */
+  correctForm?: string[];
+  /** a pose pair showing the most common mistake, for the mistake animation */
+  mistakePoses?: [PoseName, PoseName];
+  mistakeLabel?: string;
+  locations?: LibLocation[];
+  objectives?: LibObjective[];
+  /** one short spoken cue in Tamil (English cues come from steps) */
+  cueTa?: string;
+  /** workout-plan exercise ids this library entry demonstrates besides planId */
+  alsoFor?: string[];
 }
 
 type In = Omit<LibExercise, "secondary" | "equipment" | "prop" | "difficulty"> & Partial<Pick<LibExercise, "secondary" | "equipment" | "prop" | "difficulty">>;
