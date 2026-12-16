@@ -32,7 +32,7 @@ export default function PreferenceSummary() {
       <Card style={{ gap: 4 }}>
         <T v="caption" c="text2">{L("Diet type", "உணவு வகை")}</T>
         <T v="title2">{lang === "ta" ? info.nameTa : info.name}</T>
-        <T v="sub" c="text2">{info.detail}</T>
+        <T v="sub" c="text2">{lang === "ta" ? info.detailTa : info.detail}</T>
       </Card>
 
       <Section title={L("Food groups switched on", "இயக்கத்தில் உள்ள உணவுக் குழுக்கள்")}>

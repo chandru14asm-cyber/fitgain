@@ -121,7 +121,7 @@ export default function FoodPreferences() {
                   style={{ width: "48.5%", padding: 12, gap: 6, borderRadius: radius.md, backgroundColor: on ? c.accentSoft : c.card, borderWidth: on ? 2 : StyleSheet.hairlineWidth, borderColor: on ? c.accent : c.border }}>
                   <Row><Ionicons name={PRESET_ICON[p]} size={20} color={on ? c.accent : c.text2} /><View style={{ flex: 1 }} />{on && <Ionicons name="checkmark-circle" size={20} color={c.accent} />}</Row>
                   <T v="headline">{lang === "ta" ? PRESET_INFO[p].nameTa : PRESET_INFO[p].name}</T>
-                  <T v="caption" c="text2" numberOfLines={3}>{PRESET_INFO[p].detail}</T>
+                  <T v="caption" c="text2" numberOfLines={3}>{lang === "ta" ? PRESET_INFO[p].detailTa : PRESET_INFO[p].detail}</T>
                 </Pressable>
               );
             })}

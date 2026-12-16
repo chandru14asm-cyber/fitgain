@@ -35,14 +35,14 @@ export const PRESET_CLASSES: Record<DietPreset, DietClass[]> = {
   custom: [...DIET_CLASSES],
 };
 
-export const PRESET_INFO: Record<DietPreset, { name: string; nameTa: string; detail: string }> = {
-  vegetarian: { name: "Vegetarian", nameTa: "சைவம்", detail: "Plant foods and dairy. No egg, meat or fish." },
-  vegan: { name: "Vegan", nameTa: "வீகன்", detail: "Plant foods only. No dairy, egg, meat, fish or honey." },
-  eggetarian: { name: "Eggetarian", nameTa: "முட்டை சைவம்", detail: "Vegetarian plus eggs. No meat or fish." },
-  non_vegetarian: { name: "Non-vegetarian", nameTa: "அசைவம்", detail: "Eggs, chicken, fish and seafood switched on. Each red meat stays off until you turn it on." },
-  pescatarian: { name: "Pescatarian", nameTa: "மீன் உண்ணும் சைவம்", detail: "Vegetarian plus eggs, fish and seafood. No meat." },
-  mixed: { name: "Mixed diet", nameTa: "கலப்பு உணவு", detail: "Mostly vegetarian, with chicken, fish and seafood now and then. Red meats stay off until you turn them on." },
-  custom: { name: "Custom", nameTa: "தனிப்பயன்", detail: "Keep your own choices for every category." },
+export const PRESET_INFO: Record<DietPreset, { name: string; nameTa: string; detail: string; detailTa: string }> = {
+  vegetarian: { name: "Vegetarian", nameTa: "சைவம்", detail: "Plant foods and dairy. No egg, meat or fish.", detailTa: "தாவர உணவுகளும் பால் பொருட்களும். முட்டை, இறைச்சி, மீன் இல்லை." },
+  vegan: { name: "Vegan", nameTa: "வீகன்", detail: "Plant foods only. No dairy, egg, meat, fish or honey.", detailTa: "தாவர உணவுகள் மட்டும். பால், முட்டை, இறைச்சி, மீன், தேன் இல்லை." },
+  eggetarian: { name: "Eggetarian", nameTa: "முட்டை சைவம்", detail: "Vegetarian plus eggs. No meat or fish.", detailTa: "சைவத்துடன் முட்டை. இறைச்சி, மீன் இல்லை." },
+  non_vegetarian: { name: "Non-vegetarian", nameTa: "அசைவம்", detail: "Eggs, chicken, fish and seafood switched on. Each red meat stays off until you turn it on.", detailTa: "முட்டை, கோழி, மீன், கடல் உணவு இயக்கத்தில். ஒவ்வொரு சிவப்பு இறைச்சியும் நீங்கள் இயக்கும் வரை அணைந்திருக்கும்." },
+  pescatarian: { name: "Pescatarian", nameTa: "மீன் உண்ணும் சைவம்", detail: "Vegetarian plus eggs, fish and seafood. No meat.", detailTa: "சைவத்துடன் முட்டை, மீன், கடல் உணவு. இறைச்சி இல்லை." },
+  mixed: { name: "Mixed diet", nameTa: "கலப்பு உணவு", detail: "Mostly vegetarian, with chicken, fish and seafood now and then. Red meats stay off until you turn them on.", detailTa: "பெரும்பாலும் சைவம்; அவ்வப்போது கோழி, மீன், கடல் உணவு. சிவப்பு இறைச்சிகள் நீங்கள் இயக்கும் வரை அணைந்திருக்கும்." },
+  custom: { name: "Custom", nameTa: "தனிப்பயன்", detail: "Keep your own choices for every category.", detailTa: "ஒவ்வொரு வகைக்கும் உங்கள் சொந்த தேர்வுகள்." },
 };
 
 /** Legacy foods in categories that are opt-in for new foods (peanuts, coconut) stay allowed. */
