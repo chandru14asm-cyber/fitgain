@@ -16,7 +16,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "FitGain uses the camera to take progress photos. Photos stay on your iPhone.",
+        "NSCameraUsageDescription": "FitGain uses the camera for progress photos and the optional form assistant. Photos stay on your iPhone; the form assistant records nothing.",
         "NSPhotoLibraryUsageDescription": "FitGain lets you pick an existing progress photo. Photos stay on your iPhone.",
         "NSFaceIDUsageDescription": "FitGain can use Face ID to lock the app so others can't open your health data.",
         "NSHealthShareUsageDescription": "If you turn on Apple Health in FitGain, it reads weight, height, steps, sleep, active energy, workouts, water and nutrition to show them alongside your plan. Nothing leaves your iPhone.",

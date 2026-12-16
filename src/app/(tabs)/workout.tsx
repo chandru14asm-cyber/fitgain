@@ -336,6 +336,7 @@ function Library() {
     <>
       <Group>
         <ListItem icon="barbell-outline" title="Home equipment" subtitle="What you own and which exercises it allows" onPress={() => router.push("/equipment")} />
+        <ListItem icon="scan-outline" title="Form assistant (experimental)" subtitle="Camera rep counter for 6 exercises; nothing is recorded" onPress={() => router.push("/form-assistant")} />
         <ListItem icon="library-outline" title="Exercise library" subtitle="Search, favourites, save offline" onPress={() => router.push("/exercise-library")} />
       </Group>
       {groups.map(([k, l]) => {
