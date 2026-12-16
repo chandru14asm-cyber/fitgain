@@ -5,6 +5,10 @@ import type { Food, Nutrients, Unit } from "@/core/types";
 import { availableUnits, formatQty, nutrientsFor, UNIT_LABEL } from "@/core/nutrition";
 import { searchFoods } from "@/core/search";
 import { useFoods } from "@/state/hooks";
+import { useLive } from "@/state/live";
+import { favouriteFoods, foodUsage, toggleFavouriteFood } from "@/core/presets";
+import { getDB } from "@/core/db";
+import { run } from "@/state/ui";
 import { useT } from "@/state/i18n";
 import { Badge, Button, Chip, Row, Stepper, T } from "./kit";
 import { radius, useColors } from "./theme";
@@ -51,6 +55,10 @@ export function FoodPicker({ onPick, confirmLabel = "Add", initial }: { onPick: 
   const [qty, setQty] = useState(initial?.qty ?? 1);
   const [unit, setUnit] = useState<Unit>(initial?.unit ?? "g");
   const list = useMemo(() => (foods ? searchFoods(foods, q).slice(0, 60) : []), [foods, q]);
+  const quick = useLive(async (db) => ({ fav: await favouriteFoods(db), usage: await foodUsage(db) }), []);
+  const byId = useMemo(() => new Map((foods ?? []).map((f) => [f.id, f])), [foods]);
+  const choose = (f: Food) => { setSel(f); setQty(f.defaultQty); setUnit(availableUnits(f).includes(f.defaultUnit) ? f.defaultUnit : availableUnits(f)[0]); };
+  const isFav = !!sel && !!quick?.fav.includes(sel.id);
 
   if (sel) {
     let n: Nutrients | null = null;
@@ -67,6 +75,7 @@ export function FoodPicker({ onPick, confirmLabel = "Add", initial }: { onPick: 
             {sel.nameTa ? <T v="sub" c="text2">{sel.nameTa}</T> : null}
             <Row gap={6}><SourceBadge food={sel} /><Badge tone="muted" label={sel.state === "raw" ? "Raw weight" : sel.state === "cooked" || sel.state === "prepared" ? "Cooked weight" : "As eaten"} /></Row>
           </View>
+          <IconFav on={isFav} name={sel.name} onPress={() => run(() => toggleFavouriteFood(getDB(), sel.id))} />
           <Button small kind="ghost" title="Change" onPress={() => setSel(null)} />
         </Row>
         <QtyPicker food={sel} qty={qty} unit={unit} setQty={setQty} setUnit={setUnit} />
@@ -84,6 +93,14 @@ export function FoodPicker({ onPick, confirmLabel = "Add", initial }: { onPick: 
         <TextInput value={q} onChangeText={setQ} placeholder="Search foods (English or Tamil)" placeholderTextColor={c.text3} accessibilityLabel="Search foods"
           style={{ flex: 1, color: c.text, fontSize: 16 }} autoCorrect={false} clearButtonMode="while-editing" />
       </Row>
+      {!q && quick && (quick.fav.length > 0 || quick.usage.recent.length > 0) && (
+        <View style={{ gap: 6 }}>
+          {quick.fav.length > 0 && <T v="caption" c="text2" style={{ fontWeight: "700" }}>★ Favourites</T>}
+          {quick.fav.length > 0 && <Row wrap gap={6}>{quick.fav.map((id) => byId.get(id)).filter((f): f is Food => !!f).map((f) => <Chip key={f.id} icon="star" label={f.name} onPress={() => choose(f)} />)}</Row>}
+          {quick.usage.recent.length > 0 && <T v="caption" c="text2" style={{ fontWeight: "700" }}>Recent</T>}
+          {quick.usage.recent.length > 0 && <Row wrap gap={6}>{quick.usage.recent.slice(0, 8).map((id) => byId.get(id)).filter((f): f is Food => !!f).map((f) => <Chip key={f.id} label={f.name} onPress={() => choose(f)} />)}</Row>}
+        </View>
+      )}
       <FlatList
         data={list}
         keyExtractor={(f) => f.id}
@@ -93,7 +110,7 @@ export function FoodPicker({ onPick, confirmLabel = "Add", initial }: { onPick: 
         ListEmptyComponent={<T c="text2" center style={{ padding: 20 }}>No foods match "{q}". Add it as a custom food in Nutrition → Foods.</T>}
         renderItem={({ item: f }) => (
           <Pressable accessibilityRole="button" accessibilityLabel={f.name}
-            onPress={() => { setSel(f); setQty(f.defaultQty); setUnit(availableUnits(f).includes(f.defaultUnit) ? f.defaultUnit : availableUnits(f)[0]); }}
+            onPress={() => choose(f)}
             style={({ pressed }) => ({ paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 1 }}>
               <T v="callout" style={{ fontWeight: "600" }} numberOfLines={1}>{lang === "ta" && f.nameTa ? f.nameTa : f.name}</T>
@@ -104,5 +121,14 @@ export function FoodPicker({ onPick, confirmLabel = "Add", initial }: { onPick: 
         )}
       />
     </View>
+  );
+}
+
+function IconFav({ on, name, onPress }: { on: boolean; name: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `Remove ${name} from favourites` : `Add ${name} to favourites`} hitSlop={10} style={{ padding: 6 }}>
+      <Ionicons name={on ? "star" : "star-outline"} size={22} color={on ? c.warn : c.text3} />
+    </Pressable>
   );
 }

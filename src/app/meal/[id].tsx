@@ -70,6 +70,7 @@ export default function MealScreen() {
         <Button title={t("markDone")} icon="checkmark-done" style={{ flexGrow: 1 }} onPress={() => run(() => completeMeal(db, meal.id), "Logged as planned")} />
         <Button kind="secondary" title="Skip meal" icon="play-skip-forward" style={{ flexGrow: 1 }} onPress={() => run(() => skipMeal(db, meal.id), "Meal skipped")} />
       </Row>
+      <Button kind="ghost" icon="bookmark-outline" title="Save as a preset" onPress={() => router.push({ pathname: "/preset-edit", params: { fromMeal: meal.id } })} />
       <Button kind="ghost" icon="refresh" title="Reset to plan (undo logging)" onPress={() => run(() => resetMeal(db, meal.id), "Reset to plan")} />
       {meal.source === "extra" && (
         <Button kind="danger" icon="trash" title="Delete this extra meal" onPress={() => Alert.alert("Delete extra meal?", "This removes it from your log.", [

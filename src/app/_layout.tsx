@@ -224,6 +224,10 @@ function App() {
           <Stack.Screen name="replace" options={{ presentation: "modal", title: "Replace food" }} />
           <Stack.Screen name="meal-swap" options={{ presentation: "modal", title: "Swap meal" }} />
           <Stack.Screen name="meal-swaps" options={{ title: "Meal swaps" }} />
+          <Stack.Screen name="presets" options={{ title: "Meal presets" }} />
+          <Stack.Screen name="preset-edit" options={{ presentation: "modal", title: "Meal preset" }} />
+          <Stack.Screen name="equipment" options={{ title: "Home equipment" }} />
+          <Stack.Screen name="ask" options={{ title: "Ask FitGain" }} />
           <Stack.Screen name="eat-now" options={{ title: "What should I eat now?" }} />
           <Stack.Screen name="weekly-plan" options={{ title: "Weekly meal plan" }} />
           <Stack.Screen name="template/[id]" options={{ title: "Edit planned meal" }} />

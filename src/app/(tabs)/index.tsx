@@ -93,6 +93,13 @@ export default function Home() {
         </Card>
       )}
 
+      <Pressable onPress={() => router.push("/ask")} accessibilityRole="button" accessibilityLabel="Ask FitGain"
+        style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.border, paddingHorizontal: 14, minHeight: 46 }}>
+        <Ionicons name="sparkles" size={18} color={c.accent} />
+        <T v="sub" c="text2" style={{ flex: 1 }}>Ask FitGain… "protein left today?"</T>
+        <Ionicons name="chevron-forward" size={16} color={c.text3} />
+      </Pressable>
+
       {/* Weight */}
       <Card onPress={() => router.push("/progress")} accessibilityLabel="Weight details">
         <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>

@@ -519,3 +519,67 @@ export const AchievementRecord = z.object({
   seen: z.boolean().default(false),
 });
 export type AchievementRecord = z.infer<typeof AchievementRecord>;
+
+/* ---------------- v3: presets, equipment, assistant ---------------- */
+
+/** A saved meal you can log in one tap. Logging copies a snapshot, so editing a preset never changes history. */
+export const MealPreset = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  slot: MealSlot,
+  items: z.array(PlanItem).min(1),
+  /** Cooking needs, e.g. "soak chana overnight", "pressure cooker". */
+  prepNotes: z.string().max(300).default(""),
+  favourite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  useCount: z.number().int().min(0).default(0),
+  lastUsedAt: z.number().nullable().default(null),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type MealPreset = z.infer<typeof MealPreset>;
+
+export const EQUIPMENT_TYPES = ["bodyweight", "dumbbell", "kettlebell", "band", "barbell", "bench", "pullup_bar", "mat", "other"] as const;
+export type EquipmentType = (typeof EQUIPMENT_TYPES)[number];
+
+export const Equipment = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  type: z.enum(EQUIPMENT_TYPES),
+  /** per piece, kg */
+  weightKg: z.number().min(0).max(200).nullable().default(null),
+  quantity: z.number().int().min(1).max(50).default(1),
+  /** e.g. "light", "medium", "heavy" for bands */
+  resistance: z.string().max(30).default(""),
+  purchaseDate: DateKey.nullable().default(null),
+  costInr: z.number().min(0).nullable().default(null),
+  active: z.boolean().default(true),
+  createdAt: z.number(),
+});
+export type Equipment = z.infer<typeof Equipment>;
+
+/** One change applied by Ask FitGain: the rows as they were before, so it can be undone exactly. */
+export const ChangeSnapshot = z.object({
+  table: z.string(),
+  key: z.union([z.string(), z.number()]),
+  before: z.unknown().nullable(),
+  /** the row right after the change; undo is refused if the row has changed since */
+  after: z.unknown().nullable().default(null),
+});
+export type ChangeSnapshot = z.infer<typeof ChangeSnapshot>;
+
+export const AssistantEntry = z.object({
+  id: z.string(),
+  createdAt: z.number(),
+  /** what the user typed or dictated */
+  input: z.string(),
+  intent: z.string(),
+  answer: z.string(),
+  reasoning: z.array(z.string()).default([]),
+  /** a proposed change, shown for confirmation before anything is written */
+  proposal: z.object({ summary: z.string(), action: z.string(), args: z.record(z.string(), z.unknown()) }).nullable().default(null),
+  status: z.enum(["answered", "proposed", "applied", "declined", "undone", "failed"]),
+  snapshots: z.array(ChangeSnapshot).default([]),
+  appliedAt: z.number().nullable().default(null),
+});
+export type AssistantEntry = z.infer<typeof AssistantEntry>;

@@ -9,6 +9,7 @@ import { choiceLabel, DAY_CHOICES, missedStrength, scheduleRange, setDayPlan } f
 import { useColors } from "@/ui/theme";
 import { exerciseHistory, logActivityDay, personalRecords, progressionAdvice, recentStrengthCount, sessionVolume, type ProgressionAdvice } from "@/core/workout";
 import { useLive } from "@/state/live";
+import { describeGear } from "@/core/equipment";
 import { useClock, usePrefs, useProfile } from "@/state/hooks";
 import { useT } from "@/state/i18n";
 import { run } from "@/state/ui";
@@ -22,8 +23,9 @@ export default function WorkoutTab() {
   const { t } = useT();
   const params = useLocalSearchParams<{ tab?: Tab }>();
   const [tab, setTab] = useState<Tab>(params.tab ?? "today");
+  const gear = useLive(async (db) => (await db.equipment.toArray()).filter((g) => g.active && g.type !== "bodyweight").map(describeGear).join(", ") || "bodyweight", []);
   return (
-    <Screen title={t("workout")} subtitle="Home · two 5 kg dumbbells">
+    <Screen title={t("workout")} subtitle={gear ? `Home · ${gear}` : "Home"}>
       <Segmented<Tab> value={tab} onChange={setTab} scroll options={[
         { key: "today", label: "Today" }, { key: "progress", label: "Progress & PRs" }, { key: "plan", label: "Plan" }, { key: "library", label: "Exercises" },
       ]} />
@@ -332,6 +334,9 @@ function Library() {
   const groups: [Exercise["kind"], string][] = [["strength", "Strength"], ["warmup", "Warm-up"], ["cooldown", "Cool-down"], ["cardio", "Walking"], ["mobility", "Mobility"]];
   return (
     <>
+      <Group>
+        <ListItem icon="barbell-outline" title="Home equipment" subtitle="What you own and which exercises it allows" onPress={() => router.push("/equipment")} />
+      </Group>
       {groups.map(([k, l]) => {
         const list = ex.filter((e) => e.kind === k);
         if (!list.length) return null;

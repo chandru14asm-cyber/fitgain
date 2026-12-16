@@ -15,7 +15,11 @@ export default function More() {
       <Group>
         <ListItem icon="person-circle" title={profile?.name || "Profile"} subtitle={profile ? `${profile.heightCm} cm · start ${profile.startWeightKg} kg · goal ${profile.targetWeights.longTerm} kg` : undefined} onPress={() => router.push("/profile")} />
       </Group>
+      <Group title="Assistant">
+        <ListItem icon="sparkles" iconColor={c.accent} title="Ask FitGain" subtitle="Questions, quick changes, and history of changes" onPress={() => router.push("/ask")} />
+      </Group>
       <Group title="Food">
+        <ListItem icon="star" iconColor={c.carbs} title="Meal presets & favourites" onPress={() => router.push("/presets")} />
         <ListItem icon="cart" iconColor={c.carbs} title="Grocery planner" onPress={() => router.push("/grocery")} />
         <ListItem icon="file-tray-stacked" iconColor={c.carbs} title="Kitchen inventory" onPress={() => router.push("/inventory")} />
         <ListItem icon="book" iconColor={c.carbs} title="Recipes" onPress={() => router.push("/recipes")} />
@@ -27,6 +31,7 @@ export default function More() {
         <ListItem icon="moon" iconColor={c.protein} title="Sleep" onPress={() => router.push("/sleep")} />
         <ListItem icon="body" title="Body measurements" onPress={() => router.push("/measurements")} />
         <ListItem icon="camera" title="Progress photos" onPress={() => router.push("/photos")} />
+        <ListItem icon="barbell-outline" title="Home equipment" onPress={() => router.push("/equipment")} />
       </Group>
       <Group title="Insights">
         <ListItem icon="bulb" iconColor={c.warn} title="Smart recommendations" onPress={() => router.push("/insights")} />
