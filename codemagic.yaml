@@ -20,6 +20,9 @@ workflows:
         script: npx expo prebuild --platform ios --no-install
       - name: Install pods
         script: cd ios && pod install
+      - name: Install Metal toolchain
+        # Xcode 26+ ships the Metal compiler as a separate download; the camera resizer has Metal shaders.
+        script: xcodebuild -downloadComponent MetalToolchain || sudo xcodebuild -downloadComponent MetalToolchain
       - name: Build (no code signing)
         script: |
           set -o pipefail
