@@ -219,6 +219,13 @@ export const V7_DISHES: DishSpec[] = [
     steps: S(["Soak seedless dates in warm milk for 10 minutes.", "Blend until smooth."]),
     tags: ["drink", "calorie-dense"],
   },
+  {
+    id: "chia_pudding", name: "Chia seed pudding", nameTa: "சியா விதை புட்டிங்", aliases: ["chia pudding"],
+    ing: [["chia_seeds", 2, "tbsp"], ["milk_toned", 200, "ml"], ["banana", 1, "piece"]], yieldG: null, servings: 1,
+    servingLabel: "1 bowl", units: {}, defaultUnit: "serving", defaultQty: 1, prep: 5, cook: 0,
+    steps: S(["Stir chia seeds into the milk and leave for 5 minutes, then stir again.", "Cover and chill for at least 2 hours or overnight.", "Top with sliced banana."]),
+    tags: ["snack", "protein"],
+  },
   /* ---------------- Vegetarian and vegan additions ---------------- */
   {
     id: "buttermilk", name: "Buttermilk (neer mor)", nameTa: "நீர் மோர்", aliases: ["mor", "chaas"],

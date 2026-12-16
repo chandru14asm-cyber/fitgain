@@ -69,6 +69,7 @@ export default function MealGenerator() {
       <T v="sub" c="text2">
         Builds meals from your food settings{diet ? ` (${PRESET_INFO[diet.preset].name.toLowerCase()})` : ""}: excluded foods and allergies are never used, and preferred foods come first. You see a draft first; nothing changes until you choose.
       </T>
+      <Button title="Change food preferences" kind="ghost" small icon="options-outline" onPress={() => router.push("/food-preferences")} />
       <Segmented<Span> value={span} onChange={(v) => { setSpan(v); setDraft(null); }} options={[{ key: "meal", label: "1 meal" }, { key: "1", label: "1 day" }, { key: "3", label: "3 days" }, { key: "7", label: "7 days" }, { key: "custom", label: "Custom" }]} />
       {span === "custom" && <Stepper label="Number of days" value={custom} min={2} max={28} onChange={(n) => { setCustom(n); setDraft(null); }} />}
       {span === "meal" && (
