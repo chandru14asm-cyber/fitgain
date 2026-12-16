@@ -52,6 +52,7 @@ export default function MealScreen() {
 
       {meal.items.map((i) => <ItemEditor key={i.id} mealId={meal.id} item={i} open={open === i.id} onToggle={() => setOpen(open === i.id ? null : i.id)} lang={lang} />)}
 
+      {meal.source === "plan" && <Button kind="secondary" icon="swap-horizontal" title={`Swap whole meal (${meal.title.toLowerCase()} options only)`} onPress={() => router.push({ pathname: "/meal-swap", params: { mealId: meal.id } })} />}
       <Button kind="secondary" icon="add" title="Add a food to this meal" onPress={() => router.push({ pathname: "/add-food", params: { mealId: meal.id } })} />
       <Card style={{ gap: 10 }}>
         <Input label="Meal notes" multiline value={notes ?? meal.notes} onChangeText={setNotes} placeholder="e.g. ate at office, less oil" />

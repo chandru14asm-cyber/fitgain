@@ -1,6 +1,6 @@
 import type { Exercise } from "./types";
 import type { RangeData } from "./dayData";
-import { targetsFor } from "./dayData";
+import { planDayFor, targetsFor } from "./dayData";
 import { dayNutrients, mealCompletion } from "./mealLog";
 import { dailyWeights, mean } from "./analytics";
 import { addDays, formatDay, rangeKeys } from "./time";
@@ -54,7 +54,7 @@ export function buildWeeklyReport(data: RangeData, weekStart: string, exercises:
     mealsDone += c.done;
     mealsPlanned += c.planned;
   }
-  const workoutsPlanned = days.filter((d) => data.plan.get(new Date(`${d}T00:00:00Z`).getUTCDay())?.type === "strength").length;
+  const workoutsPlanned = days.filter((d) => planDayFor(data, d)?.type === "strength").length;
   const workoutsCompleted = days.filter((d) => (data.sessions.get(d) ?? []).some((s) => s.type === "strength" && s.status === "completed")).length;
 
   // strength: best set per exercise this week vs previous week

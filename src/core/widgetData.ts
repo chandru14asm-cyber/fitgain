@@ -1,6 +1,7 @@
 import type { FitGainDB } from "./db";
 import { dayNutrients, getDayMeals, nextMeal } from "./mealLog";
 import { targetsFor } from "./dayData";
+import { effectivePlan } from "./schedule";
 import { latestWeight } from "./analytics";
 import { formatTime12, minutesNow, todayKey } from "./time";
 import { scoreDay } from "./consistency";
@@ -20,7 +21,7 @@ export async function widgetSnapshot(db: FitGainDB) {
   const waterMl = water.reduce((a, w) => a + w.ml, 0);
   const [sleep, sessions, sets, plan] = await Promise.all([
     db.sleep.where("date").equals(today).first(), db.workoutSessions.where("date").equals(today).toArray(),
-    db.setLogs.where("date").equals(today).toArray(), db.workoutPlan.get(new Date(`${today}T00:00:00Z`).getUTCDay()),
+    db.setLogs.where("date").equals(today).toArray(), effectivePlan(db, today),
   ]);
   const completion = scoreDay(today, { meals, water, sleep, sessions, sets, plan, targets: t }).score;
   return {

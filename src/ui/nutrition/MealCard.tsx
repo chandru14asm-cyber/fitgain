@@ -36,6 +36,14 @@ export function MealCard({ meal, readOnly }: { meal: MealLog; readOnly?: boolean
             <T v="headline" numberOfLines={1}>{meal.title}</T>
           </View>
           <Badge label={label} tone={TONE[meal.status]} />
+          {!readOnly && meal.source === "plan" && (
+            <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={`Swap ${meal.title} for another ${meal.title.toLowerCase()} meal`}
+              onPress={() => router.push({ pathname: "/meal-swap", params: { mealId: meal.id } })}
+              style={{ marginLeft: 8, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: c.cardAlt }}>
+              <Ionicons name="swap-horizontal" size={14} color={c.accent} />
+              <T v="caption" c="accent" style={{ fontWeight: "600" }}>Swap</T>
+            </Pressable>
+          )}
           {!readOnly && <Ionicons name="chevron-forward" size={18} color={c.text3} style={{ marginLeft: 6 }} />}
         </Row>
       </Pressable>

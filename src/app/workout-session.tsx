@@ -5,7 +5,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getDB } from "@/core/db";
 import type { Exercise, SessionExercise, SetLog, WorkoutSession } from "@/core/types";
-import { abandonSession, deleteSet, exerciseHistory, finishSession, logSet, replaceSessionExercise, startSession, updateSessionExercise } from "@/core/workout";
+import { planForDate, abandonSession, deleteSet, exerciseHistory, finishSession, logSet, replaceSessionExercise, startSession, updateSessionExercise } from "@/core/workout";
 import { formatDay, weekday } from "@/core/time";
 import { useLive } from "@/state/live";
 import { useClock, usePrefs, useProfile } from "@/state/hooks";
@@ -23,7 +23,7 @@ export default function WorkoutSessionScreen() {
   const prefs = usePrefs();
   const profile = useProfile();
   const d = useLive(async (db) => ({
-    plan: await db.workoutPlan.get(weekday(today)),
+    plan: await planForDate(db, today),
     session: await db.workoutSessions.where("date").equals(today).filter((s) => s.status !== "abandoned").first(),
     rest: (await db.meta.get("restTimer"))?.value as RestState | null | undefined,
   }), [today]);

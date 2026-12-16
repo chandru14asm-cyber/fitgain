@@ -279,7 +279,7 @@ export const PlannedExercise = z.object({
 });
 export type PlannedExercise = z.infer<typeof PlannedExercise>;
 
-export const WorkoutDayType = z.enum(["strength", "walk_mobility", "active_recovery", "rest"]);
+export const WorkoutDayType = z.enum(["strength", "walk_mobility", "run", "active_recovery", "rest"]);
 export type WorkoutDayType = z.infer<typeof WorkoutDayType>;
 
 export const WorkoutPlanDay = z.object({

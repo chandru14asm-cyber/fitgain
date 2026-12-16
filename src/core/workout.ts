@@ -1,9 +1,11 @@
 import type { FitGainDB } from "./db";
 import type { Exercise, PlannedExercise, SessionExercise, SetLog, WorkoutPlanDay, WorkoutSession } from "./types";
-import { addDays, uid, weekday } from "./time";
+import { addDays, uid } from "./time";
+import { effectivePlan } from "./schedule";
 
+/** The plan for a date, including any change you made for that date. */
 export async function planForDate(db: FitGainDB, date: string): Promise<WorkoutPlanDay | undefined> {
-  return db.workoutPlan.get(weekday(date));
+  return effectivePlan(db, date);
 }
 
 export function snapshotExercises(plan: WorkoutPlanDay, exercises: Map<string, Exercise>, beginner: boolean): SessionExercise[] {

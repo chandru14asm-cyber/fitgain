@@ -1,6 +1,7 @@
 import type { FitGainDB } from "./db";
-import type { BodyMeasurement, MealLog, SetLog, SleepLog, Targets, WaterLog, WeightRecord, WorkoutPlanDay, WorkoutSession, Purchase } from "./types";
-import { rangeKeys, weekday } from "./time";
+import type { BodyMeasurement, MealLog, SetLog, SleepLog, Targets, WaterLog, WeightRecord, WorkoutDayType, WorkoutPlanDay, WorkoutSession, Purchase } from "./types";
+import { rangeKeys } from "./time";
+import { overridesBetween, resolvePlan } from "./schedule";
 
 export interface RangeData {
   from: string;
@@ -14,6 +15,8 @@ export interface RangeData {
   measurements: BodyMeasurement[];
   purchases: Purchase[];
   plan: Map<number, WorkoutPlanDay>;
+  /** Per-date changes to the workout schedule */
+  dayOverrides: Map<string, WorkoutDayType>;
   targets: Targets[];
   materialized: Set<string>;
 }
@@ -27,7 +30,7 @@ const group = <T extends { date: string }>(xs: T[]) => {
 export async function loadRange(db: FitGainDB, from: string, to: string): Promise<RangeData> {
   const between = <T>(t: { where: (k: string) => { between: (a: string, b: string, c: boolean, d: boolean) => { toArray: () => Promise<T[]> } } }) =>
     t.where("date").between(from, to, true, true).toArray();
-  const [meals, water, sleep, sessions, sets, weights, measurements, purchases, plan, targets, metaDays] = await Promise.all([
+  const [meals, water, sleep, sessions, sets, weights, measurements, purchases, plan, targets, metaDays, dayOverrides] = await Promise.all([
     between<MealLog>(db.mealLogs as never),
     between<WaterLog>(db.water as never),
     between<SleepLog>(db.sleep as never),
@@ -39,6 +42,7 @@ export async function loadRange(db: FitGainDB, from: string, to: string): Promis
     db.workoutPlan.toArray(),
     db.targets.orderBy("effectiveFrom").toArray(),
     db.meta.where("key").between(`day:${from}`, `day:${to}￿`).primaryKeys(),
+    overridesBetween(db, from, to),
   ]);
   return {
     from, to,
@@ -51,6 +55,7 @@ export async function loadRange(db: FitGainDB, from: string, to: string): Promis
     measurements,
     purchases,
     plan: new Map(plan.map((p) => [p.weekday, p])),
+    dayOverrides,
     targets,
     materialized: new Set(metaDays.map((k) => String(k).slice(4))),
   };
@@ -66,7 +71,7 @@ export function targetsFor(all: Targets[], date: string): Targets {
 }
 
 export function planDayFor(data: RangeData, date: string) {
-  return data.plan.get(weekday(date));
+  return resolvePlan(date, [...data.plan.values()], data.dayOverrides.get(date));
 }
 
 export function dates(data: RangeData) {

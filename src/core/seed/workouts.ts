@@ -131,6 +131,9 @@ export const EXERCISES: Exercise[] = [
   ex({ id: "child_pose", name: "Child's pose", kind: "cooldown", measure: "seconds", muscles: ["Back", "Hips"], equipment: "Mat", steps: ["Kneel, sit back on heels and reach arms forward. Breathe slowly."] }),
   /* ---- Walking & mobility ---- */
   ex({ id: "brisk_walk", name: "Light walk", kind: "cardio", measure: "minutes", muscles: ["Legs", "Heart"], equipment: "None", steps: ["Walk at a pace where you can still talk comfortably."] }),
+  ex({ id: "easy_run", name: "Easy run / jog", nameTa: "மெதுவான ஓட்டம்", kind: "cardio", measure: "minutes", muscles: ["Legs", "Heart", "Lungs"], equipment: "Good shoes",
+    steps: ["Walk briskly for 5 minutes to warm up.", "Jog at an easy pace where you can still speak in short sentences.", "If you get out of breath, walk for 1 minute, then jog again.", "Walk slowly for the last 5 minutes."],
+    cues: ["Short, light steps", "Relaxed shoulders", "Easy pace, not a race"] }),
   ex({ id: "mobility_flow", name: "Mobility flow (hips, spine, shoulders)", kind: "mobility", measure: "minutes", muscles: ["Hips", "Spine", "Shoulders"], equipment: "Mat",
     steps: ["Cat–cow ×8", "World's greatest stretch ×4 per side", "Hip circles ×10 per side", "Thoracic rotations ×8 per side", "Deep squat hold 30 s (use support)"] }),
 ];
@@ -150,6 +153,15 @@ const FULL_BODY = [
   p("plank", 3, 20, 45, 60, 2),
 ];
 
+/** Built-in easy run day (used when you choose "Run" for a day). Short and easy so it doesn't eat into weight gain. */
+export function runDay(weekday: number): WorkoutPlanDay {
+  return { weekday, type: "run", title: "Easy run", warmup: [], main: [p("easy_run", 1, 15, 20, 0, 1), p("mobility_flow", 1, 5, 10, 0, 1)], cooldown: [] };
+}
+
+export function restDay(weekday: number): WorkoutPlanDay {
+  return { weekday, type: "rest", title: "Rest day", warmup: [], main: [], cooldown: [] };
+}
+
 export function buildWorkoutPlan(): WorkoutPlanDay[] {
   const strength = (weekday: number): WorkoutPlanDay => ({ weekday, type: "strength", title: "Full-body strength", warmup: WARMUP, main: FULL_BODY, cooldown: COOLDOWN });
   const walk = (weekday: number): WorkoutPlanDay => ({
@@ -163,6 +175,6 @@ export function buildWorkoutPlan(): WorkoutPlanDay[] {
     walk(4),
     strength(5),
     { weekday: 6, type: "active_recovery", title: "Active recovery", warmup: [], main: [p("brisk_walk", 1, 15, 20, 0, 1), p("mobility_flow", 1, 10, 15, 0, 1)], cooldown: [] },
-    { weekday: 0, type: "rest", title: "Rest day", warmup: [], main: [], cooldown: [] },
+    restDay(0),
   ];
 }

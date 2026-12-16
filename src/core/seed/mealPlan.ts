@@ -111,3 +111,46 @@ export function buildMealTemplates(): MealTemplate[] {
   }
   return out;
 }
+
+/**
+ * Extra whole-meal swap options per meal time, on top of the meals already in
+ * the weekly plan for that slot. Vegetarian + eggs, Tamil-style, budget foods.
+ */
+export const SLOT_EXTRAS: Partial<Record<MealSlot, I[][]>> = {
+  morning: [
+    [serving("banana_oats_shake")],
+    [serving("ragi_porridge"), banana],
+    [banana, banana, ["peanuts", 20, "g"]],
+  ],
+  breakfast: [
+    [serving("egg_chapati_roll", 2), banana],
+    [serving("veg_khichdi", 1.5), eggs2],
+    [chapati3, serving("paneer_bhurji")],
+    [["idli", 5, "piece"], serving("coconut_chutney"), serving("egg_bhurji")],
+  ],
+  midmorning: [
+    [banana, ["peanuts", 20, "g"]],
+    [serving("sweet_potato_chaat")],
+    [curd, banana],
+  ],
+  lunch: [
+    [serving("veg_khichdi", 2), curd, serving("omelette")],
+    [serving("coconut_veg_rice", 2), cup("dal"), curd],
+    [["chapati", 4, "piece"], serving("paneer_bhurji"), cup("dal"), curd],
+  ],
+  evening: [
+    [serving("banana_milkshake")],
+    [serving("egg_bhurji"), ["chapati", 1, "piece"]],
+    [serving("sweet_potato_chaat"), milk],
+  ],
+  dinner: [
+    [serving("egg_chapati_roll", 2), cup("dal")],
+    [serving("veg_khichdi", 2), curd],
+    [["idli", 5, "piece"], sambar, serving("omelette")],
+  ],
+  bedtime: [
+    [milk, banana],
+    [serving("ragi_porridge")],
+    [serving("banana_milkshake")],
+  ],
+};

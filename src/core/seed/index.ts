@@ -114,7 +114,13 @@ export function buildFoodDatabase(): { foods: Food[]; recipes: ReturnType<typeof
 /** Seeds an empty database. Safe to call on every start; does nothing once seeded. */
 export async function ensureSeeded(db: FitGainDB): Promise<boolean> {
   const seeded = await db.meta.get("seedVersion");
-  if (seeded) return false;
+  if (seeded) {
+    // Upgrades for existing installs: add built-in exercises that were added in later versions.
+    const have = new Set((await db.exercises.toArray()).map((e) => e.id));
+    const missing = EXERCISES.filter((e) => !have.has(e.id));
+    if (missing.length) await db.exercises.bulkPut(missing);
+    return false;
+  }
   const { foods, recipes } = buildFoodDatabase();
   const now = Date.now();
   await db.transaction("rw", [db.profile, db.targets, db.preferences, db.foods, db.recipes, db.mealTemplates, db.exercises, db.workoutPlan, db.prices, db.reminders, db.meta], async () => {

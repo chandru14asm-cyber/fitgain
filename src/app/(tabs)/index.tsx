@@ -5,6 +5,7 @@ import { addDays, formatTime12, weekday } from "@/core/time";
 import { dayNutrients, mealCompletion, nextMeal } from "@/core/mealLog";
 import { avg7, bmi, bmiCategory, dailyWeights, latestWeight } from "@/core/analytics";
 import { loadRange } from "@/core/dayData";
+import { planForDate } from "@/core/workout";
 import { scoreRange, streaks } from "@/core/consistency";
 import { evaluate } from "@/core/recommendations";
 import { addWater } from "@/core/quick";
@@ -26,7 +27,7 @@ export default function Home() {
   const targets = useTargets(today);
   const d = useLive(async (db) => {
     const data = await loadRange(db, addDays(today, -59), today);
-    const plan = await db.workoutPlan.get(weekday(today));
+    const plan = await planForDate(db, today);
     return { data, plan };
   }, [today]);
 
