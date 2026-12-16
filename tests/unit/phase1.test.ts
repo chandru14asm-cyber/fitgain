@@ -20,11 +20,11 @@ describe("migration v3", () => {
     for (const m of MIGRATIONS.filter((x) => x.version <= 2)) await m.up(d);
     await d.exec("PRAGMA user_version = 2");
     await d.run(`INSERT INTO "weights" ("pk", data) VALUES ('w1', '{"id":"w1","date":"2026-12-01","time":"07:00","kg":60,"note":""}')`);
-    expect(await migrate(d)).toBe(4);
+    expect(await migrate(d)).toBe(MIGRATIONS[MIGRATIONS.length - 1].version);
     const rows = await d.all<{ n: number }>(`SELECT COUNT(*) AS n FROM "weights"`);
     expect(rows[0].n).toBe(1);
     for (const t of ["mealPresets", "equipment", "assistantLog"]) expect((await d.all(`SELECT COUNT(*) AS n FROM "${t}"`)).length).toBe(1);
-    expect(await migrate(d)).toBe(4); // idempotent
+    expect(await migrate(d)).toBe(MIGRATIONS[MIGRATIONS.length - 1].version); // idempotent
   });
 
   it("seeds the default equipment once and keeps it through backup/restore", async () => {

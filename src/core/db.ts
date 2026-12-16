@@ -5,6 +5,7 @@ import type {
   Reminder, Recommendation, WeeklyReportRecord, NotificationEntry, AchievementRecord,
   MealPreset, Equipment, AssistantEntry, LifeMode, PlanVersion,
 } from "./types";
+import type { CorrectionRecord, Goal, JournalEntry } from "./types3";
 
 export interface Meta { key: string; value: unknown }
 
@@ -79,6 +80,10 @@ export const SCHEMA: Record<string, TableDef> = {
   // v4: travel/busy/recovery modes, plan version history
   modes: { pk: "id", cols: [c("start"), c("end"), c("kind")], indexes: [{ cols: ["start"] }] },
   planVersions: { pk: "id", cols: [c("createdAt", "INTEGER"), c("archived", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
+  // v5: fitness journal, personal goals, data correction history
+  journal: { pk: "id", cols: [c("date"), c("createdAt", "INTEGER")], indexes: [{ cols: ["date"] }] },
+  goals: { pk: "id", cols: [c("status"), c("category")], indexes: [{ cols: ["status"] }] },
+  corrections: { pk: "id", cols: [c("createdAt", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
 };
 
 export const ALL_TABLES = [
@@ -87,6 +92,7 @@ export const ALL_TABLES = [
   "measurements", "photos", "water", "sleep", "inventory", "prices", "purchases",
   "groceryChecks", "reminders", "recommendations", "weeklyReports", "meta",
   "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions",
+  "journal", "goals", "corrections",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -135,6 +141,13 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 4,
     up: async (d) => {
       for (const name of ["modes", "planVersions"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
+    },
+  },
+  {
+    // Journal, goals, correction history. Additive only.
+    version: 5,
+    up: async (d) => {
+      for (const name of ["journal", "goals", "corrections"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
     },
   },
 ];
@@ -341,6 +354,9 @@ export class FitGainDB {
   assistantLog: Table<AssistantEntry>;
   modes: Table<LifeMode>;
   planVersions: Table<PlanVersion>;
+  journal: Table<JournalEntry>;
+  goals: Table<Goal>;
+  corrections: Table<CorrectionRecord>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -362,6 +378,7 @@ export class FitGainDB {
     this.notifications = t("notifications"); this.achievements = t("achievements");
     this.mealPresets = t("mealPresets"); this.equipment = t("equipment"); this.assistantLog = t("assistantLog");
     this.modes = t("modes"); this.planVersions = t("planVersions");
+    this.journal = t("journal"); this.goals = t("goals"); this.corrections = t("corrections");
   }
 
   table(name: TableName): Table<unknown, unknown> {
