@@ -189,7 +189,7 @@ IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group 
 
 ## Testing
 
-- **Unit tests:** `npm test`. 103 tests in 10 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, meal swaps by meal time, the day-by-day workout schedule, smart notification planning (cancel when logged, water target, quiet hours, modes, no duplicates, time zones), notification history, pop-up selection, achievements, reminder scheduling (including the iPhone 64-notification limit), backup validation, weekly plan cost, migration v3 on an existing database, meal presets (snapshot logging, duplicates), equipment eligibility, and Ask FitGain parsing, confirm-before-change, undo and undo conflicts.
+- **Unit tests:** `npm test`. 128 tests in 12 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, meal swaps by meal time, the day-by-day workout schedule, smart notification planning (cancel when logged, water target, quiet hours, modes, no duplicates, time zones), notification history, pop-up selection, achievements, reminder scheduling (including the iPhone 64-notification limit), backup validation, weekly plan cost, migration v3 on an existing database, meal presets (snapshot logging, duplicates), equipment eligibility, and Ask FitGain parsing, confirm-before-change, undo and undo conflicts.
 - **Type check:** `npm run typecheck` (strict TypeScript) is clean.
 - **Bundle:** `npx expo export --platform android` bundles the whole app with Hermes without errors.
 - **Android build:** the release APK was compiled with Gradle on Linux (see the delivery note for the result).
@@ -229,6 +229,15 @@ IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group 
 - **Rebuild after config changes:** anything in `app.json` plugins, permissions, icons or IDs needs a new native build; JS-only changes can ship with a rebuild too (no over-the-air updates are configured, to avoid a cloud dependency).
 - **Back up before re-installing** the free-Apple-ID build if you ever delete the app.
 - **Versioning:** raise `version` in `app.json` for each release, and `ios.buildNumber` / `android.versionCode` for each store upload.
+
+## Advanced upgrade, Phase 3: journal, goals, body map, plan history, data correction
+
+- **Fitness journal** (screens `journal`, `journal-edit`): observations, appetite, energy, mood, sleep, difficulty, soreness, digestion, meals, challenges, achievements, tags, private notes; calendar, search, weekly summaries, export. Text input; voice uses the keyboard's dictation key.
+- **Goals** (`goals`, `goal-edit`): weight gain, strength, consistency, mobility, sleep, nutrition, hydration, budget and meal-prep goals with milestones, status (active, paused, completed) and history.
+- **Body progress map** (`body-map`): front and back views; tap a region for its measurements, change and trend over 7 days to 1 year. Colours show measured larger or smaller only; changes are never labelled muscle or fat.
+- **Plan history** (`plan-history`, `plan-compare`): uses the `planVersions` table. Compare versions side by side (meals, nutrition, exercises, volume, grocery cost); restore, duplicate, name, archive. Restoring adds a new version; history is never overwritten.
+- **Data correction** (`data-quality`): finds duplicates, missing quantities, invalid servings, missing sets, unit mix-ups, outliers and incomplete days; explains each, suggests a fix, changes only after you confirm, keeps a correction history.
+- Migration v5 adds `journal`, `goals` and `corrections`.
 
 ## Advanced upgrade, Phase 4: exercise library and health report
 
