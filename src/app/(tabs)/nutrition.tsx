@@ -37,6 +37,7 @@ export default function Nutrition() {
     <Screen title={t("nutrition")} right={<IconButton icon="calendar-outline" label="Choose date" onPress={() => setPicker(true)} />}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         <Chip icon="sparkles" label={t("whatToEat")} on onPress={() => router.push("/eat-now")} />
+        <Chip icon="options-outline" label="Food preferences" onPress={() => router.push("/food-preferences")} />
         <Chip icon="star" label="Presets & favourites" onPress={() => router.push("/presets")} />
         <Chip icon="time-outline" label="Prep calendar" onPress={() => router.push("/meal-prep")} />
         <Chip icon="swap-horizontal" label="Meal swaps" onPress={() => router.push("/meal-swaps")} />
