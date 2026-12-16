@@ -338,6 +338,7 @@ function Library() {
         <ListItem icon="barbell-outline" title="Home equipment" subtitle="What you own and which exercises it allows" onPress={() => router.push("/equipment")} />
         <ListItem icon="scan-outline" title="Form assistant (experimental)" subtitle="Camera rep counter for 6 exercises; nothing is recorded" onPress={() => router.push("/form-assistant")} />
         <ListItem icon="library-outline" title="Exercise library" subtitle="Search, favourites, save offline" onPress={() => router.push("/exercise-library")} />
+        <ListItem icon="cloud-download-outline" title="Video downloads" subtitle="Offline clips, import, voice and video settings" onPress={() => router.push("/media-downloads")} />
       </Group>
       {groups.map(([k, l]) => {
         const list = ex.filter((e) => e.kind === k);
