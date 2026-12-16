@@ -10,7 +10,9 @@ import { logCooked, saveLeftovers, scaledIngredients, stepMinutes } from "@/core
 import { formatQty } from "@/core/nutrition";
 import { useLive } from "@/state/live";
 import { run } from "@/state/ui";
-import { addTimer } from "@/state/timers";
+import { addTimer, useTimers } from "@/state/timers";
+import { cookingActivityProps, soonestTimer } from "@/core/liveActivityData";
+import { endCookingActivity, syncCookingActivity } from "@/services/liveActivity";
 import { Button, Card, IconButton, Row, Stepper, T, ToggleRow, Group } from "@/ui/kit";
 import { TimerPanel } from "@/ui/Timers";
 import { useColors } from "@/ui/theme";
@@ -30,7 +32,15 @@ export default function Cook() {
   const [left, setLeft] = useState(0);
   const r = d?.r;
   useEffect(() => { if (voice && r?.steps[step]) { Speech.stop(); Speech.speak(`Step ${step + 1}. ${r.steps[step]}`); } }, [voice, step, r]);
-  useEffect(() => () => { Speech.stop(); }, []);
+  useEffect(() => () => { Speech.stop(); void endCookingActivity(); }, []);
+  const timers = useTimers((s) => s.timers);
+  // iPhone Live Activity: current step and the soonest timer on the Lock Screen / Dynamic Island
+  useEffect(() => {
+    if (!r) return;
+    const t = soonestTimer(timers);
+    void syncCookingActivity(cookingActivityProps(r, step, t), r.id);
+    if (t) { const id = setTimeout(() => void syncCookingActivity(cookingActivityProps(r, step, soonestTimer(useTimers.getState().timers)), r.id), Math.max(1000, t.endsAt! - Date.now() + 500)); return () => clearTimeout(id); }
+  }, [r, step, timers]);
   if (!d) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!r) return <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, paddingTop: insets.top + 24 }}><T>Recipe not found.</T><Button title="Close" onPress={() => router.back()} /></View>;
   const sv = servings ?? r.servings;

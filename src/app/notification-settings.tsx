@@ -10,6 +10,7 @@ import { useLive } from "@/state/live";
 import { run, toast, useUI } from "@/state/ui";
 import { permissionStatus, requestPermission, syncReminders, type Permission } from "@/services/notifications";
 import { DateField } from "@/ui/DateField";
+import { endCookingActivity, endWorkoutActivity } from "@/services/liveActivity";
 import { Button, Card, Group, ListItem, Note, Row, Screen, Segmented, Stepper, T, ToggleRow } from "@/ui/kit";
 
 const CAT_LABEL: Partial<Record<NotifCategory, string>> = {
@@ -114,6 +115,17 @@ export default function NotificationSettings() {
         <View style={{ flex: 1 }}><Button kind="secondary" small icon="refresh" title="Reset to defaults" onPress={() => save(DEFAULT_NOTIF_SETTINGS, "Notification settings reset")} /></View>
       </Row>
       <Note icon="information-circle-outline">Everything here stays on this phone. Notifications are local: no server, no account and no internet needed. FitGain plans reminders for the next few days and re-plans them each time you open the app or log something, so open it at least every 2–3 days to keep reminders coming.</Note>
+      {Platform.OS === "ios" && <LiveActivityToggle />}
     </Screen>
+  );
+}
+
+function LiveActivityToggle() {
+  const on = useLive(async (db) => (await db.meta.get("liveActivities"))?.value !== false, []);
+  if (on === undefined) return null;
+  return (
+    <Group title="Live Activities" footer="Shows the current exercise, set and rest countdown, or the cooking step and timer, on the Lock Screen and Dynamic Island. Needs iOS 16.2 or later.">
+      <ToggleRow icon="phone-portrait-outline" title="Workout and cooking Live Activities" value={on} onChange={(v) => { void getDB().meta.put({ key: "liveActivities", value: v }); if (!v) { void endWorkoutActivity(); void endCookingActivity(); } }} />
+    </Group>
   );
 }

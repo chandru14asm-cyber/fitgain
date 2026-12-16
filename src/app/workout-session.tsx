@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getDB } from "@/core/db";
 import type { Exercise, SessionExercise, SetLog, WorkoutSession } from "@/core/types";
 import { isBusyOn } from "@/core/modes";
+import { workoutActivityProps } from "@/core/liveActivityData";
+import { endWorkoutActivity, syncWorkoutActivity } from "@/services/liveActivity";
 import { planForDate, abandonSession, deleteSet, exerciseHistory, finishSession, logSet, replaceSessionExercise, startSession, updateSessionExercise } from "@/core/workout";
 import { formatDay, weekday } from "@/core/time";
 import { useLive } from "@/state/live";
@@ -83,6 +85,12 @@ function Session({ session, rest, dumbbellKg, defaultRest, header }: { session: 
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const setRest = (r: RestState | null) => db.meta.put({ key: "restTimer", value: r });
+  // iPhone Live Activity: Lock Screen / Dynamic Island while the workout is open
+  useEffect(() => {
+    if (!data) return;
+    if (session.status === "completed") { void endWorkoutActivity(); return; }
+    void syncWorkoutActivity(workoutActivityProps(session, data.sets, rest));
+  }, [session, data, rest]);
   if (!data) return <View style={{ flex: 1, backgroundColor: c.bg }}>{header(session.title)}</View>;
   const done = session.status === "completed";
   const secs = Math.max(0, Math.round(((session.endedAt ?? now) - session.startedAt) / 1000));
@@ -135,7 +143,7 @@ function Session({ session, rest, dumbbellKg, defaultRest, header }: { session: 
             <T v="headline">Finish workout</T>
             <Input label="How did it feel? (optional)" multiline value={notes} onChangeText={setNotes} placeholder="Energy, soreness, anything that hurt…" />
             <Button title="Save workout" icon="checkmark-done" onPress={async () => {
-              await cancelRestTimer(); await setRest(null);
+              await cancelRestTimer(); await setRest(null); await endWorkoutActivity();
               if (await run(() => finishSession(db, session.id, { notes }), "Workout saved. Great work!")) router.back();
             }} />
           </Card>
