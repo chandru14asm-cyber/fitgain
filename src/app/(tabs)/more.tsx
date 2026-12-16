@@ -24,6 +24,8 @@ export default function More() {
         <ListItem icon="time-outline" iconColor={c.accent} title="Meal prep calendar" onPress={() => router.push("/meal-prep")} />
       </Group>
       <Group title="Food">
+        <ListItem icon="options-outline" iconColor={c.carbs} title="Food preferences" subtitle="Diet type, allergies, foods you like or avoid" onPress={() => router.push("/food-preferences")} />
+        <ListItem icon="list-outline" iconColor={c.carbs} title="Preference summary" onPress={() => router.push("/preference-summary")} />
         <ListItem icon="star" iconColor={c.carbs} title="Meal presets & favourites" onPress={() => router.push("/presets")} />
         <ListItem icon="cart" iconColor={c.carbs} title="Grocery planner" onPress={() => router.push("/grocery")} />
         <ListItem icon="file-tray-stacked" iconColor={c.carbs} title="Kitchen inventory" onPress={() => router.push("/inventory")} />

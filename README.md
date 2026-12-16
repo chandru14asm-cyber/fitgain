@@ -267,3 +267,9 @@ What was run here: 138 unit/integration tests on real SQLite (node:sqlite), stri
 | Not possible here | iOS native build verification: needs a Codemagic run (no Mac in this environment) |
 
 Smaller Android APK: `-PreactNativeArchitectures=arm64-v8a` builds only for 64-bit phones (almost every phone since 2017), about 79 MB instead of 171 MB.
+
+## Food preferences screens (Thread A of the food preferences upgrade)
+- `food-preferences` (More > Food, Nutrition tab chip): diet type cards, allergies, intolerances, restrictions, budget/cooking, searchable category list with Preferred / Allowed / Excluded chips (tap to cycle, hold for frequency, meals and favourite), select all / deselect all, filters (favourites, preferred, disliked, excluded). Edits are a draft until Save; Cancel or back discards. Logic is in `src/core/diet/prefsUi.ts` (engine untouched).
+- After Save a dialog offers Keep current plan / Update future meals / Generate new weekly plan. The last two push `/meal-generator` with `mode=future|new` (screen built by the main thread).
+- `preference-summary`: diet type, enabled groups, preferred, excluded (mandatory vs chosen), frequency rules, allergens, budget.
+- `custom-food` now has category and diet class, subcategory, regional names, allergens, optional micronutrients (blank = unknown), own price, photo (stored privately in Documents/foods), notes. No new migration.
