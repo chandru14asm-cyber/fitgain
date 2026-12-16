@@ -3,6 +3,8 @@ import { AppState, Vibration, View } from "react-native";
 import { getDB } from "@/core/db";
 import { cancelRestTimer, scheduleRestTimer } from "@/services/notifications";
 import { haptic } from "@/state/ui";
+import { countdownLines, restLines, restOverLines } from "@/core/media/voice";
+import { say } from "@/services/voice";
 import { Bar, Button, Row, T } from "../kit";
 import { useColors } from "../theme";
 
@@ -24,6 +26,13 @@ export function RestTimer({ rest, onChange }: { rest: RestState; onChange: (r: R
   }, []);
   useEffect(() => { fired.current = rest.endsAt <= Date.now(); scheduleRestTimer(rest.endsAt, rest.exercise).catch(() => {}); }, [rest.endsAt, rest.exercise]);
   const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
+  // spoken guidance (off unless turned on in Video & voice settings)
+  useEffect(() => { void say((lang) => restLines(lang, Math.round((rest.endsAt - rest.startedAt) / 1000), rest.exercise)); }, [rest.setId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spoken = useRef(new Set<number>());
+  useEffect(() => {
+    if (left > 0 && left <= 3 && !spoken.current.has(left)) { spoken.current.add(left); void say((lang, s) => (s.voice.countdown ? [countdownLines(lang, 3)[3 - left]] : [])); }
+    if (left === 0 && rest.endsAt > rest.startedAt && !spoken.current.has(0) && !fired.current) { spoken.current.add(0); void say((lang) => restOverLines(lang, rest.exercise)); }
+  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (left === 0 && !fired.current) {
       fired.current = true;

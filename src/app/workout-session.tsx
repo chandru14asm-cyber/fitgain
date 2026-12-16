@@ -18,6 +18,9 @@ import { ExerciseGuide } from "@/ui/workout/ExerciseGuide";
 import { RestTimer, type RestState } from "@/ui/workout/RestTimer";
 import { cancelRestTimer } from "@/services/notifications";
 import { useColors } from "@/ui/theme";
+import { FollowAlong, sayPain } from "@/ui/workout/FollowAlong";
+import { completeLines } from "@/core/media/voice";
+import { say } from "@/services/voice";
 
 export default function WorkoutSessionScreen() {
   const c = useColors();
@@ -116,6 +119,22 @@ function Session({ session, rest, dumbbellKg, defaultRest, header }: { session: 
             </View>
           </Row>
         </Card>
+        {!done && open !== null && session.exercises[open]?.status === "pending" && (() => {
+          const e = session.exercises[open];
+          const i = open;
+          const exSets = data.sets.filter((s) => s.exerciseId === e.exerciseId).sort((a, b) => a.setIndex - b.setIndex);
+          const onLogged = (s: SetLog, lastOfExercise: boolean) => {
+            const restSec = e.restSec || defaultRest;
+            if (e.block !== "main" || !restSec) return;
+            const nextName = lastOfExercise ? session.exercises.find((x, k) => k > i && x.status === "pending")?.name ?? "Cool-down" : e.name;
+            setRest({ endsAt: Date.now() + restSec * 1000, startedAt: Date.now(), setId: s.id, exercise: nextName });
+          };
+          const onNext = () => { const n = session.exercises.findIndex((x, k) => k > i && x.status === "pending"); setOpen(n < 0 ? null : n); };
+          return (
+            <FollowAlong key={`fa-${i}`} session={session} idx={i} sets={exSets} exercise={data.exercises.get(e.exerciseId)} dumbbellKg={dumbbellKg}
+              onLog={(v) => logAndAdvance(db, { session, idx: i, se: e, sets: exSets, simple: e.block !== "main" }, { value: v.value, kg: v.kg, rir: null, diff: null, tempo: "normal", pain: 0 }, onLogged, onNext)} />
+          );
+        })()}
         {blocks.map(([b, label]) => {
           const list = session.exercises.map((e, i) => ({ e, i })).filter(({ e }) => e.block === b);
           if (!list.length) return null;
@@ -144,7 +163,7 @@ function Session({ session, rest, dumbbellKg, defaultRest, header }: { session: 
             <Input label="How did it feel? (optional)" multiline value={notes} onChangeText={setNotes} placeholder="Energy, soreness, anything that hurt…" />
             <Button title="Save workout" icon="checkmark-done" onPress={async () => {
               await cancelRestTimer(); await setRest(null); await endWorkoutActivity();
-              if (await run(() => finishSession(db, session.id, { notes }), "Workout saved. Great work!")) router.back();
+              if (await run(() => finishSession(db, session.id, { notes }), "Workout saved. Great work!")) { void say((lang) => completeLines(lang), { interrupt: true }); router.back(); }
             }} />
           </Card>
         )}
@@ -188,28 +207,7 @@ function ExerciseBlock({ se, idx, session, open, onToggle, sets, exercise, alter
 
   const add = async () => {
     const v = Number(val.replace(",", "."));
-    const s = await run(() => logSet(db, {
-      sessionId: session.id, date: session.date, exerciseId: se.exerciseId, setIndex: nextIdx,
-      reps: isTime ? null : v, seconds: isTime ? (se.measure === "minutes" ? v * 60 : v) : null,
-      weightKg: Number(kg.replace(",", ".")) || 0, rir: simple ? null : rir, difficulty: simple ? null : diff, tempo,
-      restTakenSec: null, pain, painNote: "",
-    }));
-    if (!s || s === true) return;
-    haptic.success();
-    // Personal record? Compare with every earlier pain-free set of this exercise.
-    const earlier = (await db.setLogs.where("exerciseId").equals(se.exerciseId).toArray()).filter((x) => x.id !== s.id && x.pain < 4);
-    const best = (x: { reps: number | null; seconds: number | null }) => x.reps ?? x.seconds ?? 0;
-    const prevBest = earlier.reduce((m, x) => Math.max(m, best(x)), 0);
-    const isPR = earlier.length > 0 && s.pain < 4 && best(s) > prevBest;
-    toast(isPR ? `New personal record: ${se.name} ${isTime ? `${s.seconds} s` : `${s.reps} reps`}` : `Set ${nextIdx + 1} saved`, "ok",
-      { label: "Undo", onPress: () => { void run(() => deleteSet(db, s.id), "Set removed"); } });
-    if (s.pain >= 4) { haptic.warn(); return; }
-    const last = nextIdx + 1 >= se.sets;
-    if (last) {
-      await updateSessionExercise(db, session.id, idx, { status: "done" });
-      onLogged(s, true);
-      onNext();
-    } else onLogged(s, false);
+    await logAndAdvance(db, { session, idx, se, sets, simple }, { value: v, kg: Number(kg.replace(",", ".")) || 0, rir, diff, tempo, pain }, onLogged, onNext);
   };
 
   return (
@@ -299,6 +297,40 @@ function ExerciseBlock({ se, idx, session, open, onToggle, sets, exercise, alter
       )}
     </Card>
   );
+}
+
+/** One set: save, personal-record check, pain stop, rest and moving on. Shared by the follow-along panel and the exercise card. */
+async function logAndAdvance(
+  db: ReturnType<typeof getDB>,
+  ctx: { session: WorkoutSession; idx: number; se: SessionExercise; sets: SetLog[]; simple: boolean },
+  v: { value: number; kg: number; rir: number | null; diff: number | null; tempo: SetLog["tempo"]; pain: number },
+  onLogged: (s: SetLog, last: boolean) => void, onNext: () => void,
+) {
+  const { session, idx, se, sets, simple } = ctx;
+  const isTime = se.measure !== "reps";
+  const nextIdx = sets.length;
+  const s = await run(() => logSet(db, {
+    sessionId: session.id, date: session.date, exerciseId: se.exerciseId, setIndex: nextIdx,
+    reps: isTime ? null : v.value, seconds: isTime ? (se.measure === "minutes" ? v.value * 60 : v.value) : null,
+    weightKg: v.kg, rir: simple ? null : v.rir, difficulty: simple ? null : v.diff, tempo: v.tempo,
+    restTakenSec: null, pain: v.pain, painNote: "",
+  }));
+  if (!s || s === true) return;
+  haptic.success();
+  // Personal record? Compare with every earlier pain-free set of this exercise.
+  const earlier = (await db.setLogs.where("exerciseId").equals(se.exerciseId).toArray()).filter((x) => x.id !== s.id && x.pain < 4);
+  const best = (x: { reps: number | null; seconds: number | null }) => x.reps ?? x.seconds ?? 0;
+  const prevBest = earlier.reduce((m, x) => Math.max(m, best(x)), 0);
+  const isPR = earlier.length > 0 && s.pain < 4 && best(s) > prevBest;
+  toast(isPR ? `New personal record: ${se.name} ${isTime ? `${s.seconds} s` : `${s.reps} reps`}` : `Set ${nextIdx + 1} saved`, "ok",
+    { label: "Undo", onPress: () => { void run(() => deleteSet(db, s.id), "Set removed"); } });
+  if (s.pain >= 4) { haptic.warn(); void sayPain(); return; }
+  const last = nextIdx + 1 >= se.sets;
+  if (last) {
+    await updateSessionExercise(db, session.id, idx, { status: "done" });
+    onLogged(s, true);
+    onNext();
+  } else onLogged(s, false);
 }
 
 function NumRow({ label, values, value, onChange, fmt = String, danger }: { label: string; values: number[]; value: number; onChange: (n: number) => void; fmt?: (n: number) => string; danger?: (n: number) => boolean }) {
