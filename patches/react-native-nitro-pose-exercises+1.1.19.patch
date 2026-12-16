@@ -1,0 +1,22 @@
+diff --git a/node_modules/react-native-nitro-pose-exercises/android/build.gradle b/node_modules/react-native-nitro-pose-exercises/android/build.gradle
+index 1be40e2..0257a71 100644
+--- a/node_modules/react-native-nitro-pose-exercises/android/build.gradle
++++ b/node_modules/react-native-nitro-pose-exercises/android/build.gradle
+@@ -2,7 +2,7 @@ buildscript {
+   ext.NitroPoseExercises = [
+     kotlinVersion: "2.0.21",
+     minSdkVersion: 26,
+-    compileSdkVersion: 36,
++    compileSdkVersion: 37,
+     targetSdkVersion: 36
+   ]
+ 
+@@ -40,7 +40,7 @@ apply plugin: "com.facebook.react"
+ android {
+   namespace "com.margelo.nitro.nitroposeexercises"
+ 
+-  compileSdkVersion 36
++  compileSdkVersion 37
+ 
+   defaultConfig {
+     minSdkVersion 26
