@@ -267,6 +267,8 @@ describe("achievements", () => {
 
   it("uses the 7-day average weight for milestones, not one weigh-in", async () => {
     const db = await freshDB();
+    // a steady pace (well under 0.5 kg/week) since the start; fast gains are not rewarded
+    await db.profile.update("me", { startDate: "2026-06-01" });
     await db.weights.add({ id: "a", date: TODAY, time: "07:00", kg: 66, note: "" });
     expect((await checkAchievements(db, TODAY)).some((a) => a.id === "weight_milestone_1")).toBe(false);
     await db.weights.add({ id: "b", date: "2026-12-15", time: "07:00", kg: 65.2, note: "" });

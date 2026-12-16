@@ -73,7 +73,7 @@ const LockWidget = (p: TodayProps, env: WidgetEnvironment) => {
   );
 };
 
-const EMPTY: TodayProps = { kcal: 0, kcalTarget: 2600, protein: 0, proteinTarget: 105, waterMl: 0, waterTarget: 2500, nextMeal: "Open FitGain", nextMealTime: "", weight: "–", milestone: "", completion: 0 };
+const EMPTY: TodayProps = { kcal: 0, kcalTarget: 0, protein: 0, proteinTarget: 0, waterMl: 0, waterTarget: 0, nextMeal: "Open FitGain", nextMealTime: "", weight: "–", milestone: "", completion: 0 };
 
 export const todayWidget = createWidget<TodayProps>("FitGainToday", TodayWidget, EMPTY);
 export const lockWidget = createWidget<TodayProps>("FitGainLock", LockWidget, EMPTY);

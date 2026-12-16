@@ -2,7 +2,10 @@ import type { FitGainDB } from "./db";
 import type { AchievementRecord } from "./types";
 import { loadRange } from "./dayData";
 import { scoreRange, streaks, STREAK_THRESHOLD } from "./consistency";
-import { addDays } from "./time";
+import { addDays, rangeKeys, weekday } from "./time";
+import { dayNutrients } from "./mealLog";
+import { targetsFor } from "./dayData";
+import { loadGoalFocus } from "./personal/goalFocus";
 
 /**
  * Achievements reward steady, healthy habits: logging, training and
@@ -18,7 +21,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: "streak_7", title: "7-day tracking streak", body: "A full week of steady tracking.", icon: "flame" },
   { id: "month_consistent", title: "Consistent month", body: "At least 24 good days in the last 30. That's real consistency.", icon: "calendar" },
   { id: "first_pr", title: "Personal record", body: "You beat your own best on an exercise, with good form and no pain.", icon: "trophy" },
-  { id: "weight_milestone_1", title: "First weight milestone", body: "Your 7-day average reached your first target weight.", icon: "ribbon" },
+  { id: "logging_14", title: "Two weeks of food logging", body: "Meals logged on 14 of the last 30 days. Logging gives you honest numbers.", icon: "create" },
+  { id: "hydration_week", title: "Hydration habit", body: "Reached most of your water target on 5 of the last 7 days.", icon: "water" },
+  { id: "sleep_week", title: "Rested week", body: "Slept near your target on 5 of the last 7 nights.", icon: "moon" },
+  { id: "balanced_week", title: "Well-fuelled week", body: "Ate close to your calorie and protein targets on 5 of the last 7 days.", icon: "nutrition" },
+  { id: "steady_movement", title: "Steady movement", body: "Moved on at least 2 days in each of the last 4 weeks. More isn't needed.", icon: "walk" },
+  { id: "rest_respected", title: "Rest and recover", body: "Took your rest days and still stayed consistent this week.", icon: "bed" },
+  { id: "weight_milestone_1", title: "First weight milestone", body: "Your 7-day average reached your first target weight, at a steady pace.", icon: "ribbon" },
   { id: "weight_milestone_2", title: "Second weight milestone", body: "Your 7-day average reached your intermediate target.", icon: "ribbon" },
   { id: "weight_milestone_3", title: "Long-term weight goal", body: "Your 7-day average reached your long-term target.", icon: "medal" },
 ];
@@ -53,15 +62,40 @@ export async function earnedIds(db: FitGainDB, today: string): Promise<Set<strin
     best.set(s.exerciseId, Math.max(b ?? 0, v));
   }
 
-  // weight milestones use the 7-day average, never a single weigh-in
+  // sustainable habits (rewards steady logging, rest and enough food, never speed, extra volume or restriction)
+  const w7 = rangeKeys(addDays(today, -6), today);
+  const targets = data.targets.length ? targetsFor(data.targets, today) : null;
+  const mealDays30 = rangeKeys(addDays(today, -29), today).filter((d) => dayNutrients(data.meals.get(d) ?? []).kcal > 0).length;
+  if (mealDays30 >= 14) out.add("logging_14");
+  if (targets) {
+    const wat = w7.filter((d) => (data.water.get(d) ?? []).reduce((a, x) => a + x.ml, 0) >= targets.waterMl * 0.8).length;
+    if (wat >= 5) out.add("hydration_week");
+    const slp = w7.filter((d) => { const sl = data.sleep.get(d); return !!sl && sl.minutes >= targets.sleepHours * 60 * 0.9; }).length;
+    if (slp >= 5) out.add("sleep_week");
+    const fuel = w7.filter((d) => { const n = dayNutrients(data.meals.get(d) ?? []); return n.kcal >= targets.kcal * 0.9 && n.kcal <= targets.kcal * 1.15 && n.protein >= targets.protein * 0.85; }).length;
+    if (fuel >= 5) out.add("balanced_week");
+  }
+  const activeDays = (from: string, to: string) => new Set(rangeKeys(from, to).filter((d) => (data.sessions.get(d) ?? []).some((x) => x.status === "completed")).map((d) => d)).size;
+  if ([0, 1, 2, 3].every((i) => activeDays(addDays(today, -6 - i * 7), addDays(today, -i * 7)) >= 2)) out.add("steady_movement");
+  const restDays = w7.filter((d) => { const wd = data.dayOverrides.get(d) ?? data.plan.get(weekday(d))?.type; return wd === "rest"; });
+  if (restDays.length > 0 && restDays.every((d) => !(data.sessions.get(d) ?? []).some((x) => x.type === "strength" && x.status === "completed")) && activeDays(addDays(today, -6), today) >= 2) out.add("rest_respected");
+
+  // weight milestones: only for someone with a weight-gain goal (or no goals stored yet),
+  // from the 7-day average, and never when the pace since the start was faster than 0.5 kg a week
+  const weightGoal = (await loadGoalFocus(db)).weight === "gain";
   const profile = await db.profile.get("me");
-  const recent = (await db.weights.toArray()).filter((w) => w.date > addDays(today, -7));
-  if (profile && recent.length >= 3) {
+  const allW = await db.weights.toArray();
+  const recent = allW.filter((w) => w.date > addDays(today, -7));
+  if (weightGoal && profile && recent.length >= 3) {
     const avg = recent.reduce((a, w) => a + w.kg, 0) / recent.length;
+    const weeks = Math.max(1, (Date.parse(today) - Date.parse(profile.startDate)) / (7 * 86400000));
+    const gentle = (avg - profile.startWeightKg) / weeks <= 0.5;
     const tw = profile.targetWeights;
-    if (avg >= tw.initial) out.add("weight_milestone_1");
-    if (avg >= tw.intermediate) out.add("weight_milestone_2");
-    if (avg >= tw.longTerm) out.add("weight_milestone_3");
+    if (gentle) {
+      if (avg >= tw.initial) out.add("weight_milestone_1");
+      if (avg >= tw.intermediate) out.add("weight_milestone_2");
+      if (avg >= tw.longTerm) out.add("weight_milestone_3");
+    }
   }
   return out;
 }

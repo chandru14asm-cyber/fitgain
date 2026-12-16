@@ -4,6 +4,7 @@ import { targetsFor } from "./dayData";
 import { effectivePlan } from "./schedule";
 import { latestWeight } from "./analytics";
 import { formatTime12, minutesNow, todayKey } from "./time";
+import { loadGoalFocus } from "./personal/goalFocus";
 import { scoreDay } from "./consistency";
 
 /** Props for the home/lock screen widgets, computed from today's real logs. */
@@ -16,7 +17,8 @@ export async function widgetSnapshot(db: FitGainDB) {
   const n = dayNutrients(meals);
   const nm = nextMeal(meals, minutesNow());
   const lw = latestWeight(weights);
-  const tw = profile?.targetWeights;
+  const weightGoal = (await loadGoalFocus(db)).weight === "gain";
+  const tw = weightGoal ? profile?.targetWeights : undefined;
   const goal = tw ? [tw.initial, tw.intermediate, tw.longTerm].find((g) => !lw || g > lw.kg) ?? tw.longTerm : null;
   const waterMl = water.reduce((a, w) => a + w.ml, 0);
   const [sleep, sessions, sets, plan] = await Promise.all([

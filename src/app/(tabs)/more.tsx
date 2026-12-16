@@ -49,6 +49,8 @@ export default function More() {
         <ListItem icon="journal-outline" iconColor={c.accent} title="Fitness journal" subtitle="Private notes, ratings, tags" onPress={() => router.push("/journal")} />
         <ListItem icon="flag-outline" iconColor={c.accent} title="My goals" subtitle="Weight, strength, sleep, habits and more" onPress={() => router.push("/goals")} />
         <ListItem icon="body-outline" iconColor={c.accent} title="Body progress map" subtitle="Measurements by body region" onPress={() => router.push("/body-map")} />
+        <ListItem icon="trail-sign-outline" iconColor={c.accent} title="Fitness journey" subtitle="Phases, review dates and your timeline" onPress={() => router.push("/journey")} />
+        <ListItem icon="options-outline" iconColor={c.accent} title="Customize dashboard" subtitle="Add, remove and reorder Home widgets" onPress={() => router.push("/dashboard-edit")} />
         <ListItem icon="git-branch-outline" iconColor={c.accent} title="Plan history" subtitle="Saved versions, compare and restore" onPress={() => router.push("/plan-history")} />
         <ListItem icon="shield-checkmark-outline" iconColor={c.accent} title="Data correction" subtitle="Find and fix duplicates and odd values" onPress={() => router.push("/data-quality")} />
       </Group>
