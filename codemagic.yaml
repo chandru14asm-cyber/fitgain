@@ -1,0 +1,36 @@
+# Codemagic build: makes an UNSIGNED FitGain .ipa on a Codemagic Mac (free plan: 500 min/month).
+# An unsigned IPA can't be installed as-is. Sign and install it on Windows with Sideloadly.
+workflows:
+  ios-unsigned-ipa:
+    name: iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Tests
+        script: npm test
+      - name: Type check
+        script: npx tsc --noEmit
+      - name: Generate iOS project
+        script: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        script: cd ios && pod install
+      - name: Build (no code signing)
+        script: |
+          set -o pipefail
+          xcodebuild -workspace ios/FitGain.xcworkspace -scheme FitGain -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 200
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/FitGain.app Payload/
+          zip -qry FitGain-unsigned.ipa Payload
+          ls -la FitGain-unsigned.ipa
+    artifacts:
+      - FitGain-unsigned.ipa
