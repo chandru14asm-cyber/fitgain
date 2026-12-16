@@ -230,6 +230,7 @@ function App() {
           <Stack.Screen name="ask" options={{ title: "Ask FitGain" }} />
           <Stack.Screen name="meal-prep" options={{ title: "Meal prep calendar" }} />
           <Stack.Screen name="weekly-planner" options={{ title: "Plan next week" }} />
+          <Stack.Screen name="meal-generator" options={{ title: "Generate meals" }} />
           <Stack.Screen name="modes" options={{ title: "Travel, busy & recovery" }} />
           <Stack.Screen name="cook/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
           <Stack.Screen name="form-assistant" options={{ presentation: "fullScreenModal", headerShown: false }} />

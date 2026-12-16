@@ -5,6 +5,7 @@ import { formatDay } from "@/core/time";
 import { mealPlannedNutrients } from "@/core/mealLog";
 import { slotTitle, swapMeal, swapOptionsFor, type MealOption } from "@/core/mealSwaps";
 import { useLive } from "@/state/live";
+import { dietAllow, loadDietContext } from "@/core/diet/engine";
 import { run } from "@/state/ui";
 import { MealOptionCard } from "@/ui/nutrition/MealOptionCard";
 import { Card, Empty, Note, Screen, T } from "@/ui/kit";
@@ -17,7 +18,7 @@ export default function MealSwap() {
     if (!meal) return null;
     const templates = await db.mealTemplates.toArray();
     const foods = new Map((await db.foods.toArray()).map((f) => [f.id, f]));
-    return { meal, options: swapOptionsFor(meal, templates, foods) };
+    return { meal, options: swapOptionsFor(meal, templates, foods, dietAllow(await loadDietContext(db))) };
   }, [mealId]);
   if (d === undefined) return <Screen><T c="text2">Loading…</T></Screen>;
   if (!d) return <Screen><Note tone="warn">This meal no longer exists.</Note></Screen>;

@@ -54,6 +54,8 @@ export interface DietContext {
   custom: CustomCategory[];
   foods: Map<string, Food>;
   recipes: Map<string, Recipe>;
+  /** one-off narrowing for a single request ("vegetarian", "without dairy"); never widens */
+  narrow?: { classes?: DietClass[]; allergens?: Allergen[] };
 }
 
 export interface Verdict {
@@ -147,6 +149,8 @@ function single(food: Food, ctx: DietContext): Verdict {
   if (intol) return { ...base, state: "excluded", mandatory: true, reason: "intolerance", why: `Intolerance: ${intol.replace("_", " ")}` };
   const restr = restrictionHit(food, cat, cls, s);
   if (restr) return { ...base, state: "excluded", mandatory: true, reason: "religious", why: `Excluded by ${restr}` };
+  if (ctx.narrow?.allergens?.some((a) => allergens.includes(a))) return { ...base, state: "excluded", mandatory: true, reason: "other", why: "Left out for this request" };
+  if (ctx.narrow?.classes && !ctx.narrow.classes.includes(cls)) return { ...base, state: "excluded", mandatory: true, reason: "diet", why: "Left out for this request" };
   if (!PRESET_CLASSES[s.preset].includes(cls)) return { ...base, state: "excluded", mandatory: true, reason: "diet", why: `Not part of a ${PRESET_INFO[s.preset].name.toLowerCase()} diet` };
 
   const fr = ctx.rules.get(`food:${food.id}`);
@@ -334,5 +338,21 @@ export function summarize(ctx: DietContext): PrefSummary {
     allergies: ctx.settings.allergies,
     intolerances: ctx.settings.intolerances,
     restrictions: ctx.settings.restrictions,
+  };
+}
+
+/** Shortcuts for engines that take plain callbacks. */
+export function dietState(ctx: DietContext) {
+  const cache = new Map<string, PrefState>();
+  return (food: Food): PrefState => {
+    let v = cache.get(food.id);
+    if (!v) { v = judge(food, ctx).state; cache.set(food.id, v); }
+    return v;
+  };
+}
+export function dietAllow(ctx: DietContext) {
+  return (food: Food, slot?: MealSlot) => {
+    const v = judge(food, ctx);
+    return slot ? allowedAt(v, slot) : v.state !== "excluded";
   };
 }

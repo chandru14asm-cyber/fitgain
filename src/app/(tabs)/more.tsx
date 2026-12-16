@@ -20,6 +20,7 @@ export default function More() {
       </Group>
       <Group title="Planning">
         <ListItem icon="sparkles-outline" iconColor={c.accent} title="Plan next week" subtitle="Draft meals, workouts, prep, grocery cost; approve changes" onPress={() => router.push("/weekly-planner")} />
+        <ListItem icon="restaurant-outline" iconColor={c.accent} title="Generate meals" subtitle="From your food preferences: 1 meal, a day, 3 days, a week or more" onPress={() => router.push("/meal-generator")} />
         <ListItem icon="airplane-outline" iconColor={c.accent} title="Travel, busy & recovery modes" onPress={() => router.push("/modes")} />
         <ListItem icon="time-outline" iconColor={c.accent} title="Meal prep calendar" onPress={() => router.push("/meal-prep")} />
       </Group>

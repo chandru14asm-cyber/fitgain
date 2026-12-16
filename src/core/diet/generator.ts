@@ -3,7 +3,8 @@ import type { Food, InventoryItem, MealSlot, MealTemplate, Nutrients, PlanItem, 
 import { nutrientsFor, gramsFor, sum, ZERO } from "../nutrition";
 import { addDays, weekday as weekdayOf } from "../time";
 import { SLOT_EXTRAS, SLOT_INFO } from "../seed/mealPlan";
-import { allowedAt, allowedOnDay, judge, loadDietContext, SLOT_KIND, type DietContext, type Verdict } from "./engine";
+import { allergensOf, allowedAt, allowedOnDay, dietClassOf, ingredientsOf, judge, loadDietContext, type DietContext, type Verdict } from "./engine";
+import type { Allergen, DietClass } from "./types";
 import { categoryDef } from "./categories";
 
 /**
@@ -336,3 +337,42 @@ export async function generateDraft(db: FitGainDB, req: GenRequest): Promise<Gen
 }
 
 export { ZERO };
+
+export interface MealQuery {
+  slot: MealSlot;
+  /** the meal must include at least one of these categories */
+  mustCats?: string[];
+  /** narrow (never widen) the diet for this one request */
+  onlyClasses?: DietClass[];
+  /** leave out foods with these allergens for this one request */
+  withoutAllergens?: Allergen[];
+  highProtein?: boolean;
+}
+
+/** Best meals for one meal time under the person's settings plus a one-off request. */
+export function pickMeals(q: MealQuery, inp: GenInputs, limit = 3): { items: PlanItem[]; title: string; nutrients: Nutrients; cost: number | null; categories: string[] }[] {
+  const ctx: DietContext = q.onlyClasses || q.withoutAllergens?.length ? { ...inp.ctx, narrow: { classes: q.onlyClasses, allergens: q.withoutAllergens } } : inp.ctx;
+  const pool = optionPool(q.slot, inp.templates, ctx).map((o) => evaluate(o, ctx, inp.prices, inp.inventory)).filter((x): x is Scored => !!x);
+  const goalK = inp.targets.kcal * SHARE[q.slot];
+  const ok = pool.filter((x) => {
+    const foods = x.items.flatMap((i) => ingredientsOf(ctx.foods.get(i.foodId)!, ctx));
+    if (q.onlyClasses && foods.some((f) => !q.onlyClasses!.includes(dietClassOf(f, ctx.custom)))) return false;
+    if (q.withoutAllergens?.length && foods.some((f) => allergensOf(f).some((a) => q.withoutAllergens!.includes(a)))) return false;
+    if (q.mustCats?.length && !q.mustCats.some((c) => x.cats.includes(c) || foods.some((f) => (f.category ?? "") === c))) return false;
+    return true;
+  });
+  const scored = ok.map((x) => ({ x, s: (q.highProtein ? x.n.protein * 2 : 0) - Math.abs(x.n.kcal - goalK) / 20 + x.preferred * 3 + x.favourite * 2 }));
+  scored.sort((a, b) => b.s - a.s);
+  const seen = new Set<string>();
+  const out = [];
+  for (const { x } of scored) {
+    const names: string[] = [];
+    for (const i of x.items) { const nm = ctx.foods.get(i.foodId)!.name; if (!names.includes(nm)) names.push(nm); }
+    const title = names.join(" + ");
+    if (seen.has(title)) continue;
+    seen.add(title);
+    out.push({ items: x.items.map((i) => ({ ...i })), title, nutrients: x.n, cost: x.cost, categories: x.cats });
+    if (out.length >= limit) break;
+  }
+  return out;
+}

@@ -40,3 +40,14 @@ describe("diet engine base", () => {
     expect(v.mandatory).toBe(true);
   });
 });
+
+describe("dish micronutrients", () => {
+  it("are computed from ingredients only when every ingredient has the value", async () => {
+    const db = await freshDB();
+    const curry = (await db.foods.get("chicken_curry"))!;
+    expect(curry.micros?.iron).toBeGreaterThan(0);
+    expect(curry.micros?.vitB12).toBeUndefined();
+    const soya = (await db.foods.get("soya_curry"))!; // soya chunks come from a label with no micronutrients
+    expect(soya.micros?.iron).toBeUndefined();
+  });
+});
