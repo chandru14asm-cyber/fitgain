@@ -147,3 +147,19 @@ export function hmToLocalDate(hm: string): Date {
   d.setHours(h, m, 0, 0);
   return d;
 }
+
+/** Epoch ms for a local date + "HH:MM" in the configured zone (DST-safe). */
+export function zonedEpoch(key: string, hm: string, tz = currentTz): number {
+  const [h, m] = hm.split(":").map(Number);
+  const [y, mo, d] = key.split("-").map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, m);
+  // offset of the zone at (approximately) that instant, applied twice to settle across DST edges
+  let t = wall;
+  for (let i = 0; i < 2; i++) {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t));
+    const g = (x: string) => Number(parts.find((p) => p.type === x)!.value);
+    const asUtc = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"));
+    t = wall - (asUtc - t);
+  }
+  return t;
+}

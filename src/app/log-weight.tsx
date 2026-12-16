@@ -7,7 +7,7 @@ import { logWeight } from "@/core/quick";
 import { hhmmNow } from "@/core/time";
 import { useClock, useProfile } from "@/state/hooks";
 import { useLive } from "@/state/live";
-import { run } from "@/state/ui";
+import { run, runUndo } from "@/state/ui";
 import { Button, Card, Input, Note, Screen, SheetHeader, Stepper, T } from "@/ui/kit";
 import { DateField } from "@/ui/DateField";
 
@@ -24,7 +24,7 @@ export default function LogWeight() {
   }, [kg, last, profile]);
   if (kg === null) return null;
   const save = async () => {
-    const ok = await run(() => logWeight(getDB(), kg, date, time, note.trim()), "Weight saved");
+    const ok = await runUndo(() => logWeight(getDB(), kg, date, time, note.trim()), `Weight saved: ${kg.toFixed(1)} kg`, (id) => getDB().weights.delete(id));
     if (ok) router.back();
   };
   return (

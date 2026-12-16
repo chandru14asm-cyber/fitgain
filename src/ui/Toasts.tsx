@@ -16,8 +16,15 @@ export function Toasts() {
       {toasts.map((t) => (
         <Pressable key={t.id} onPress={() => dismiss(t.id)} accessibilityRole="alert" accessibilityLiveRegion="polite"
           style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: t.tone === "error" ? c.dangerSoft : c.card, borderWidth: 1, borderColor: t.tone === "error" ? c.danger : c.border, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
-          <Ionicons name={t.tone === "error" ? "alert-circle" : "checkmark-circle"} size={22} color={t.tone === "error" ? c.danger : c.accent} />
+          <Ionicons name={t.tone === "error" ? "alert-circle" : t.tone === "info" ? "information-circle" : "checkmark-circle"} size={22} color={t.tone === "error" ? c.danger : c.accent} />
           <T v="callout" style={{ flex: 1 }}>{t.text}</T>
+          {t.action && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t.action.label}: ${t.text}`} hitSlop={10}
+              onPress={() => { t.action!.onPress(); dismiss(t.id); }}
+              style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: c.cardAlt, minHeight: 36, justifyContent: "center" }}>
+              <T v="callout" c="accent" style={{ fontWeight: "700" }}>{t.action.label}</T>
+            </Pressable>
+          )}
         </Pressable>
       ))}
     </View>

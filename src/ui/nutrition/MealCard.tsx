@@ -3,12 +3,12 @@ import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { LogItem, MealLog } from "@/core/types";
-import { completeMeal, mealNutrients, mealPlannedNutrients, setItemStatus } from "@/core/mealLog";
+import { completeMeal, mealNutrients, mealPlannedNutrients, restoreMeal, setItemStatus } from "@/core/mealLog";
 import { formatQty, logItemNutrients, logItemPlanned } from "@/core/nutrition";
 import { formatTime12 } from "@/core/time";
 import { getDB } from "@/core/db";
 import { useT } from "@/state/i18n";
-import { haptic, run } from "@/state/ui";
+import { haptic, run, runUndo } from "@/state/ui";
 import { Badge, Button, Card, Row, T } from "../kit";
 import { MacroLine } from "../food";
 import { useColors } from "../theme";
@@ -54,7 +54,7 @@ export function MealCard({ meal, readOnly }: { meal: MealLog; readOnly?: boolean
           <Row gap={12} style={{ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.border }}>
             {!readOnly ? (
               <Pressable hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: consumed }} accessibilityLabel={consumed ? `Unmark ${i.name}` : `Mark ${i.name} eaten`}
-                onPress={() => { haptic.success(); run(() => setItemStatus(getDB(), meal.id, i.id, consumed ? "planned" : "eaten")); }}
+                onPress={() => { if (consumed) { haptic.tap(); run(() => setItemStatus(getDB(), meal.id, i.id, "planned")); } else { const snap = meal; runUndo(() => setItemStatus(getDB(), meal.id, i.id, "eaten"), `${i.name} marked eaten`, () => restoreMeal(getDB(), snap)); } }}
                 style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: consumed ? c.accent : i.status === "skipped" ? c.danger : c.border, backgroundColor: consumed ? c.accent : "transparent" }}>
                 {consumed && <Ionicons name="checkmark" size={18} color={c.onAccent} />}
                 {i.status === "skipped" && <Ionicons name="close" size={16} color={c.danger} />}
@@ -91,7 +91,7 @@ export function MealCard({ meal, readOnly }: { meal: MealLog; readOnly?: boolean
           <T v="caption" c="text2">{meal.status === "upcoming" ? "Planned" : "Eaten"}</T>
           <MacroLine n={meal.status === "upcoming" ? planned : eaten} />
         </View>
-        {!readOnly && meal.status === "upcoming" && <Button small title={t("markDone")} icon="checkmark" onPress={() => run(() => completeMeal(getDB(), meal.id), `${meal.title} logged`)} />}
+        {!readOnly && meal.status === "upcoming" && <Button small title={t("markDone")} icon="checkmark" onPress={() => { const snap = meal; runUndo(() => completeMeal(getDB(), meal.id), `${meal.title} saved`, () => restoreMeal(getDB(), snap)); }} />}
         {!readOnly && meal.status === "partial" && <Button small kind="secondary" title="Finish rest" onPress={() => run(() => completeMeal(getDB(), meal.id), "Logged")} />}
       </Row>
       {meal.notes ? <T v="caption" c="text2" style={{ paddingHorizontal: 16, paddingBottom: 10 }}>Note: {meal.notes}</T> : null}

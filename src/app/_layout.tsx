@@ -6,7 +6,15 @@ import { AppState, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
 import { bootstrap } from "@/services/bootstrap";
-import { Notifications, setupNotificationInfra, snooze, syncReminders } from "@/services/notifications";
+import { handleResponse, Notifications, permissionStatus, registerBackgroundActions, requestPermission, setupNotificationInfra, syncReminders } from "@/services/notifications";
+import { checkAchievements } from "@/core/achievements";
+import { addNotification } from "@/core/notifyHistory";
+import { getNotifSettings } from "@/core/notifySettings";
+import { dayNutrients } from "@/core/mealLog";
+import { targetsFor } from "@/core/dayData";
+import { todayKey } from "@/core/time";
+import { toast, useUI } from "@/state/ui";
+import { OverlayHost } from "@/ui/popups/OverlayHost";
 import { authenticate } from "@/services/lock";
 import { refreshWidgets } from "@/services/widgets";
 import { ensureToday } from "@/core/mealLog";
@@ -86,23 +94,90 @@ function App() {
     if (prefs?.appLock && !unlocked && !lockAsked.current) { lockAsked.current = true; tryUnlock(); }
   }, [prefs?.appLock, unlocked]);
 
-  // notifications: categories, keep OS schedule in sync, handle taps and snooze
+  // notifications: categories, keep OS schedule in sync, handle taps and action buttons
   useEffect(() => {
     if (Platform.OS === "web") return;
+    registerBackgroundActions();
     setupNotificationInfra().then(() => syncReminders(getDB())).catch((e) => console.warn("reminders", e));
-    const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
-      const data = resp.notification.request.content.data as { url?: string; reminderId?: string };
-      if (resp.actionIdentifier === "snooze" && data.reminderId) {
-        const { title, body } = resp.notification.request.content;
-        snooze(data.reminderId, title ?? "FitGain", body ?? "", data.url ?? "/").catch(() => {});
-        return;
-      }
-      if (data.url) router.push(data.url as never);
+    const open = (resp: Notifications.NotificationResponse) => {
+      handleResponse(resp).then((url) => { if (url) router.push(url as never); }).catch((e) => toast(e instanceof Error ? e.message : String(e), "error"));
+    };
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    // shown while the app is open → straight into the notification centre history
+    const recv = Notifications.addNotificationReceivedListener((n) => {
+      const data = (n.request.content.data ?? {}) as { nid?: string; category?: string; url?: string };
+      if (n.request.identifier === "rest-timer") return;
+      addNotification(getDB(), { id: `h:${data.nid ?? n.request.identifier}`, category: (data.category ?? "system") as never, kind: "reminder", title: n.request.content.title ?? "FitGain", body: n.request.content.body ?? "", url: data.url ?? null }).catch(() => {});
     });
     const last = Notifications.getLastNotificationResponse();
-    const url = (last?.notification.request.content.data as { url?: string } | undefined)?.url;
-    if (url) setTimeout(() => router.push(url as never), 300);
-    return () => sub.remove();
+    if (last) setTimeout(() => open(last), 300);
+    return () => { sub.remove(); recv.remove(); };
+  }, []);
+
+  // Ask for notification permission once, right after setup (never again if you say no)
+  useEffect(() => {
+    if (Platform.OS === "web" || !profile?.onboarded) return;
+    (async () => {
+      const db = getDB();
+      if (await db.meta.get("notifAsked")) return;
+      const status = await permissionStatus();
+      if (status === "denied") return;
+      await db.meta.put({ key: "notifAsked", value: Date.now() });
+      if (status === "granted") {
+        // already allowed (e.g. older Android): switch reminders on once and say so
+        const prefsNow = await db.preferences.get("prefs");
+        if (!prefsNow?.remindersEnabled) { await db.preferences.update("prefs", { remindersEnabled: true }); toast("Reminders are on. Change them in Notification settings.", "info"); }
+        await syncReminders(db);
+        return;
+      }
+      const p = await requestPermission();
+      // allowing notifications at this prompt turns reminders on (you can turn them off any time)
+      if (p === "granted") { await db.preferences.update("prefs", { remindersEnabled: true }); await syncReminders(db); }
+    })().catch(() => {});
+  }, [profile?.onboarded]);
+
+  // React to what you log: re-plan reminders, unlock achievements, celebrate targets (once a day each)
+  useEffect(() => {
+    const db = getDB();
+    getNotifSettings(db).then((s) => useUI.setState({ hapticsOn: s.haptics })).catch(() => {});
+    let t: ReturnType<typeof setTimeout> | null = null;
+    let pending = new Set<string>();
+    const work = async () => {
+      const tables = pending; pending = new Set();
+      const today = todayKey();
+      const touches = (...xs: string[]) => xs.some((x) => tables.has(x));
+      if (touches("meta")) getNotifSettings(db).then((s) => useUI.setState({ hapticsOn: s.haptics })).catch(() => {});
+      if (Platform.OS !== "web" && touches("mealLogs", "water", "weights", "workoutSessions", "reminders", "mealTemplates", "targets", "preferences", "meta", "workoutPlan")) {
+        await syncReminders(db).catch((e) => console.warn("reminders", e));
+      }
+      if (touches("mealLogs", "workoutSessions", "setLogs", "weights", "meta", "water", "sleep")) await checkAchievements(db, today).catch((e) => console.warn("achievements", e));
+      if (touches("mealLogs", "water")) {
+        const s = await getNotifSettings(db);
+        if (!s.categories.milestone) return;
+        const tg = targetsFor(await db.targets.toArray(), today);
+        const n = dayNutrients(await db.mealLogs.where("date").equals(today).toArray());
+        const water = (await db.water.where("date").equals(today).toArray()).reduce((a, w) => a + w.ml, 0);
+        const hits: [string, boolean, string][] = [
+          ["protein", n.protein >= tg.protein, "Protein target reached for today"],
+          ["kcal", n.kcal >= tg.kcal, "Calorie target reached for today. No need to eat beyond your plan."],
+          ["water", water >= tg.waterMl, "Water target reached. Water reminders are done for today."],
+        ];
+        for (const [k, hit, msg] of hits) {
+          const key = `targetHit:${today}:${k}`;
+          if (!hit || (await db.meta.get(key))) continue;
+          await db.meta.put({ key, value: Date.now() });
+          toast(msg, "ok");
+          await addNotification(db, { id: key, category: "milestone", kind: "info", title: msg, url: k === "water" ? "/water" : "/nutrition" });
+        }
+      }
+    };
+    const off = db.subscribe((tables) => {
+      if ([...tables].every((x) => x === "notifications" || x === "achievements")) return;
+      for (const x of tables) pending.add(x);
+      if (t) clearTimeout(t);
+      t = setTimeout(() => { work().catch(() => {}); }, 1200);
+    });
+    return () => { off(); if (t) clearTimeout(t); };
   }, []);
 
   // keep home-screen widgets current
@@ -169,7 +244,9 @@ function App() {
           <Stack.Screen name="compare" options={{ title: "Compare photos" }} />
           <Stack.Screen name="reports" options={{ title: "Weekly reports" }} />
           <Stack.Screen name="insights" options={{ title: "Smart recommendations" }} />
-          <Stack.Screen name="reminders" options={{ title: "Notifications" }} />
+          <Stack.Screen name="reminders" options={{ title: "Reminder times" }} />
+          <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
+          <Stack.Screen name="notification-settings" options={{ title: "Notification settings" }} />
           <Stack.Screen name="settings" options={{ title: "Settings" }} />
           <Stack.Screen name="profile" options={{ title: "Profile" }} />
           <Stack.Screen name="targets" options={{ title: "Nutrition targets" }} />
@@ -181,6 +258,7 @@ function App() {
           <Stack.Screen name="workout-plan" options={{ presentation: "formSheet", sheetAllowedDetents: [0.7, 0.95], sheetGrabberVisible: true, headerShown: false }} />
         </Stack>
       )}
+      {profile.onboarded && <OverlayHost />}
       <Toasts />
     </ThemeProvider>
   );

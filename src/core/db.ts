@@ -2,7 +2,7 @@ import type {
   Profile, Targets, Preferences, Food, Recipe, MealTemplate, MealLog, Substitution,
   Exercise, WorkoutPlanDay, WorkoutSession, SetLog, WeightRecord, BodyMeasurement,
   ProgressPhoto, WaterLog, SleepLog, InventoryItem, PriceEntry, Purchase, GroceryCheck,
-  Reminder, Recommendation, WeeklyReportRecord,
+  Reminder, Recommendation, WeeklyReportRecord, NotificationEntry, AchievementRecord,
 } from "./types";
 
 export interface Meta { key: string; value: unknown }
@@ -68,6 +68,9 @@ export const SCHEMA: Record<string, TableDef> = {
   recommendations: { pk: "id", cols: [c("date"), c("ruleId"), c("status")], indexes: [{ cols: ["date"] }, { cols: ["ruleId", "status"] }] },
   weeklyReports: { pk: "id", cols: [c("weekStart")], indexes: [{ cols: ["weekStart"] }] },
   meta: { pk: "key" },
+  // v2: in-app notification history and achievements
+  notifications: { pk: "id", cols: [c("createdAt", "INTEGER"), c("category"), c("read", "INTEGER")], indexes: [{ cols: ["createdAt"] }, { cols: ["read"] }] },
+  achievements: { pk: "id" },
 };
 
 export const ALL_TABLES = [
@@ -75,6 +78,7 @@ export const ALL_TABLES = [
   "substitutions", "exercises", "workoutPlan", "workoutSessions", "setLogs", "weights",
   "measurements", "photos", "water", "sleep", "inventory", "prices", "purchases",
   "groceryChecks", "reminders", "recommendations", "weeklyReports", "meta",
+  "notifications", "achievements",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -102,6 +106,13 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 1,
     up: async (d) => {
       for (const [name, def] of Object.entries(SCHEMA)) for (const sql of createTableSql(name, def)) await d.exec(sql);
+    },
+  },
+  {
+    // Notification history + achievements. IF NOT EXISTS makes this safe on fresh installs too.
+    version: 2,
+    up: async (d) => {
+      for (const name of ["notifications", "achievements"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
     },
   },
 ];
@@ -301,6 +312,8 @@ export class FitGainDB {
   recommendations: Table<Recommendation>;
   weeklyReports: Table<WeeklyReportRecord>;
   meta: Table<Meta>;
+  notifications: Table<NotificationEntry>;
+  achievements: Table<AchievementRecord>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -319,6 +332,7 @@ export class FitGainDB {
     this.prices = t("prices"); this.purchases = t("purchases"); this.groceryChecks = t("groceryChecks");
     this.reminders = t("reminders"); this.recommendations = t("recommendations");
     this.weeklyReports = t("weeklyReports"); this.meta = t("meta");
+    this.notifications = t("notifications"); this.achievements = t("achievements");
   }
 
   table(name: TableName): Table<unknown, unknown> {

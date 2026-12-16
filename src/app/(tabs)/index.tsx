@@ -28,7 +28,8 @@ export default function Home() {
   const d = useLive(async (db) => {
     const data = await loadRange(db, addDays(today, -59), today);
     const plan = await planForDate(db, today);
-    return { data, plan };
+    const unread = (await db.notifications.toArray()).filter((n) => !n.read).length;
+    return { data, plan, unread };
   }, [today]);
 
   if (!profile || !targets || !d) return <Screen title=" "><T c="text2">Loading…</T></Screen>;
@@ -66,10 +67,21 @@ export default function Home() {
       title={`${hello}${profile.name ? `, ${profile.name}` : ""}`}
       subtitle={dateLabel}
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel={`Streak ${st.current} days`} onPress={() => router.push("/progress?tab=analytics")} style={{ alignItems: "flex-end" }}>
-          <Row gap={4}><Ionicons name="flame" size={16} color={c.warn} /><T v="headline">{st.current}</T></Row>
-          <T v="caption" c="text2">{t("streak")}</T>
-        </Pressable>
+        <Row gap={14}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Streak ${st.current} days`} onPress={() => router.push("/progress?tab=analytics")} style={{ alignItems: "flex-end" }}>
+            <Row gap={4}><Ionicons name="flame" size={16} color={c.warn} /><T v="headline">{st.current}</T></Row>
+            <T v="caption" c="text2">{t("streak")}</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={d.unread ? `Notifications, ${d.unread} unread` : "Notifications"} hitSlop={8} onPress={() => router.push("/notifications")}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border }}>
+            <Ionicons name="notifications-outline" size={22} color={c.text} />
+            {d.unread > 0 && (
+              <View style={{ position: "absolute", top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
+                <T v="caption" c="#fff" style={{ fontSize: 11, fontWeight: "700" }}>{d.unread > 9 ? "9+" : d.unread}</T>
+              </View>
+            )}
+          </Pressable>
+        </Row>
       }
     >
       {backupDue && (

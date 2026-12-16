@@ -26,7 +26,7 @@ export default function Backup() {
     const stamp = new Date().toISOString().slice(0, 10);
     await shareText(`fitgain-backup-${stamp}.json`, json, "application/json", "public.json");
     await db.preferences.update("prefs", { lastBackupAt: new Date().toISOString() });
-  });
+  }, "Backup completed");
 
   const restore = async () => {
     const res = await DocumentPicker.getDocumentAsync({ type: ["application/json", "text/plain", "*/*"], copyToCacheDirectory: true });

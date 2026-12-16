@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Linking, Platform, View } from "react-native";
 import { getDB } from "@/core/db";
@@ -39,13 +40,14 @@ export default function Reminders() {
 
   return (
     <Screen>
+      <ListItemLink />
       {perm !== "granted" && (
         <Card style={{ gap: 8 }}>
           <T v="headline">Allow notifications</T>
           <T v="sub" c="text2">Reminders are scheduled by {Platform.OS === "ios" ? "iOS" : "Android"} on this phone, so they arrive even when FitGain is closed, offline or after a restart. No server is used.</T>
           {perm === "denied"
             ? <Button title="Open Settings" icon="settings" onPress={() => Linking.openSettings()} />
-            : <Button title="Allow notifications" icon="notifications" onPress={async () => { const p = await requestPermission(); setPerm(p); if (p === "granted") await resync("Reminders scheduled"); }} />}
+            : <Button title="Allow notifications" icon="notifications" onPress={async () => { const p = await requestPermission(); setPerm(p); if (p === "granted") { await getDB().preferences.update("prefs", { remindersEnabled: true }); await resync("Reminders on"); } }} />}
         </Card>
       )}
       <Group footer={perm === "granted" ? `${pending ?? 0} reminders scheduled on this phone.` : undefined}>
@@ -107,5 +109,14 @@ function Editor({ r, onSave }: { r: Reminder; onSave: (p: Partial<Reminder>) => 
         onSave({ label: label.trim(), time, days, ...(isInterval ? { intervalMin: iv, endTime: end } : {}) });
       }} />
     </View>
+  );
+}
+
+function ListItemLink() {
+  return (
+    <Card style={{ gap: 6 }} onPress={() => router.push("/notification-settings")}>
+      <T v="headline">Smart notification settings</T>
+      <T v="sub" c="text2">Mode (Minimal, Balanced, Detailed), quiet hours, snooze, sound, pop-ups. Reminders here set the times; FitGain skips the ones you've already logged.</T>
+    </Card>
   );
 }

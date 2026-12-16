@@ -1,24 +1,31 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import type { FitGainDB } from "@/core/db";
-import { planSchedule, reminderRoute } from "@/core/reminders";
+import * as TaskManager from "expo-task-manager";
+import { getDB } from "@/core/db";
+import { categoryActive, getNotifSettings } from "@/core/notifySettings";
+import { planNotifications, type ActionSet } from "@/core/notifyPlan";
+import { addNotification, buildDayFacts, markRead, reconcileLedger } from "@/core/notifyHistory";
+import { todayKey, zonedEpoch } from "@/core/time";
+import { bootstrap } from "./bootstrap";
 
 /**
  * Device-level local notifications. Everything is scheduled on the phone by
  * the OS, so reminders arrive with FitGain closed, after a restart, offline,
  * and need no server.
  */
-const CHANNEL = "reminders";
 const TIMER_CHANNEL = "rest-timer";
 export const REST_TIMER_ID = "rest-timer";
-const CATEGORY = "fitgain-reminder";
+/** Android channels can't change sound/vibration after creation, so there is one per combination. */
+const channelFor = (sound: boolean, vibration: boolean) => `fg-${sound ? "s" : "q"}${vibration ? "v" : "n"}`;
+const HORIZON_DAYS = 7;
 
 Notifications.setNotificationHandler({
   handleNotification: async (n) => ({
     // don't pop the rest-timer banner while you're looking at the timer
     shouldShowBanner: n.request.identifier !== REST_TIMER_ID,
     shouldShowList: true,
-    shouldPlaySound: true,
+    shouldPlaySound: n.request.content.sound != null,
     shouldSetBadge: false,
   }),
 });
@@ -35,55 +42,147 @@ export async function requestPermission(): Promise<Permission> {
   return s.granted ? "granted" : s.canAskAgain ? "undetermined" : "denied";
 }
 
+/** Action buttons per notification type. Android shows up to 3; iOS shows them on long-press. */
+const CATEGORIES: Record<ActionSet, { identifier: string; buttonTitle: string; options?: { opensAppToForeground?: boolean; isDestructive?: boolean } }[]> = {
+  meal: [
+    { identifier: "log_meal", buttonTitle: "Log meal", options: { opensAppToForeground: true } },
+    { identifier: "snooze", buttonTitle: "Snooze", options: { opensAppToForeground: false } },
+    { identifier: "later", buttonTitle: "Reschedule +1 h", options: { opensAppToForeground: false } },
+  ],
+  water: [
+    { identifier: "add_water", buttonTitle: "Add water", options: { opensAppToForeground: true } },
+    { identifier: "snooze", buttonTitle: "Snooze", options: { opensAppToForeground: false } },
+    { identifier: "dismiss", buttonTitle: "Dismiss", options: { opensAppToForeground: false, isDestructive: true } },
+  ],
+  workout: [
+    { identifier: "start_workout", buttonTitle: "Start workout", options: { opensAppToForeground: true } },
+    { identifier: "snooze", buttonTitle: "Snooze", options: { opensAppToForeground: false } },
+    { identifier: "later", buttonTitle: "Reschedule +1 h", options: { opensAppToForeground: false } },
+  ],
+  report: [
+    { identifier: "view_report", buttonTitle: "View report", options: { opensAppToForeground: true } },
+    { identifier: "dismiss", buttonTitle: "Dismiss", options: { opensAppToForeground: false, isDestructive: true } },
+  ],
+  generic: [
+    { identifier: "open", buttonTitle: "Open", options: { opensAppToForeground: true } },
+    { identifier: "snooze", buttonTitle: "Snooze", options: { opensAppToForeground: false } },
+    { identifier: "dismiss", buttonTitle: "Dismiss", options: { opensAppToForeground: false, isDestructive: true } },
+  ],
+};
+
 export async function setupNotificationInfra() {
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync(CHANNEL, { name: "Reminders", importance: Notifications.AndroidImportance.HIGH });
+    for (const sound of [true, false]) for (const vib of [true, false]) {
+      await Notifications.setNotificationChannelAsync(channelFor(sound, vib), {
+        name: `Reminders${sound ? "" : " (silent)"}${vib ? "" : " (no vibration)"}`,
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: sound ? "default" : null, enableVibrate: vib, vibrationPattern: vib ? [0, 250, 150, 250] : [0],
+      });
+    }
     await Notifications.setNotificationChannelAsync(TIMER_CHANNEL, { name: "Rest timer", importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 300, 150, 300] });
+    await Notifications.deleteNotificationChannelAsync("reminders").catch(() => {});
   }
-  await Notifications.setNotificationCategoryAsync(CATEGORY, [
-    { identifier: "snooze", buttonTitle: "Snooze 10 min", options: { opensAppToForeground: false } },
-    { identifier: "open", buttonTitle: "Open", options: { opensAppToForeground: true } },
-  ]);
+  for (const [k, actions] of Object.entries(CATEGORIES)) await Notifications.setNotificationCategoryAsync(`fg-${k}`, actions);
 }
 
 /**
- * Make the OS schedule match the reminder settings exactly: cancel every
- * FitGain reminder we scheduled before, then schedule the current plan with
- * stable identifiers. Idempotent, so it never produces duplicates.
+ * Smart sync: plan the next days from what you've actually logged, then make
+ * the phone's schedule match (cancel what's no longer needed, add what's new).
+ * Stable identifiers mean re-running it never creates duplicates.
  */
 export async function syncReminders(db: FitGainDB): Promise<{ scheduled: number; dropped: number; permission: Permission }> {
   const permission = await permissionStatus();
   const prefs = await db.preferences.get("prefs");
-  const existing = await Notifications.getAllScheduledNotificationsAsync();
-  for (const n of existing) if (n.identifier.startsWith("rem:")) await Notifications.cancelScheduledNotificationAsync(n.identifier);
-  if (permission !== "granted" || !prefs?.remindersEnabled) return { scheduled: 0, dropped: 0, permission };
-  const reminders = await db.reminders.toArray();
-  const { specs, dropped } = planSchedule(reminders);
-  for (const s of specs) {
-    const content: Notifications.NotificationContentInput = {
-      title: s.title, body: s.body, sound: "default", categoryIdentifier: CATEGORY,
-      data: { url: reminderRoute(s.kind), reminderId: s.reminderId },
-    };
-    const trigger: Notifications.NotificationTriggerInput = s.type === "daily"
-      ? { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: s.hour, minute: s.minute, channelId: CHANNEL }
-      : { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: s.weekday + 1, hour: s.hour, minute: s.minute, channelId: CHANNEL };
-    await Notifications.scheduleNotificationAsync({ identifier: s.id, content, trigger });
+  const settings = await getNotifSettings(db);
+  const scheduledNow = await Notifications.getAllScheduledNotificationsAsync();
+  // legacy repeating reminders from the first version
+  for (const n of scheduledNow) if (n.identifier.startsWith("rem:")) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  const today = todayKey();
+  const off = permission !== "granted" || !prefs?.remindersEnabled;
+  const planned = off ? [] : planNotifications({
+    now: Date.now(), days: await buildDayFacts(db, today, HORIZON_DAYS), reminders: await db.reminders.toArray(), settings,
+    toEpoch: (d, hm) => zonedEpoch(d, hm),
+  });
+  const { toCancel, toSchedule } = await reconcileLedger(db, planned);
+  const onPhone = new Set(scheduledNow.map((n) => n.identifier));
+  for (const id of toCancel) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+  // anything of ours on the phone that isn't planned anymore (e.g. after a reinstall) goes too
+  const plannedIds = new Set(planned.map((p) => p.id));
+  for (const id of onPhone) if (id.startsWith("n:") && !plannedIds.has(id)) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+  const channelId = channelFor(settings.sound, settings.vibration);
+  const need = new Map(toSchedule.map((p) => [p.id, p]));
+  for (const p of planned) if (!onPhone.has(p.id)) need.set(p.id, p);
+  for (const p of need.values()) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: p.id,
+      content: { title: p.title, body: p.body, sound: settings.sound ? "default" : undefined, categoryIdentifier: `fg-${p.actions}`, data: { url: p.url, nid: p.id, category: p.category } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.at), channelId },
+    });
   }
-  return { scheduled: specs.length, dropped, permission };
+  return { scheduled: planned.length, dropped: 0, permission };
 }
 
-export async function snooze(reminderId: string, title: string, body: string, url: string, minutes = 10) {
+export async function snooze(nid: string, title: string, body: string, url: string, minutes = 10, category = "generic") {
+  const db = getDB();
+  const s = await getNotifSettings(db);
   await Notifications.scheduleNotificationAsync({
-    identifier: `snooze:${reminderId}`,
-    content: { title, body, sound: "default", categoryIdentifier: CATEGORY, data: { url, reminderId } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: minutes * 60, channelId: CHANNEL },
+    identifier: `snooze:${nid}`,
+    content: { title, body, sound: s.sound ? "default" : undefined, categoryIdentifier: `fg-${category}`, data: { url, nid: `snooze:${nid}` } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: Math.max(60, minutes * 60), channelId: channelFor(s.sound, s.vibration) },
   });
+}
+
+const ACTION_SET: Record<string, ActionSet> = { meal: "meal", water: "water", workout: "workout", report: "report" };
+
+/**
+ * Handle a tap on a notification or one of its buttons. Returns the screen to
+ * open (or null). Nothing is ever recorded without you confirming in the app:
+ * "Log meal" and "Add water" open a confirmation, they don't log silently.
+ */
+export async function handleResponse(resp: Notifications.NotificationResponse): Promise<string | null> {
+  const req = resp.notification.request;
+  const data = (req.content.data ?? {}) as { url?: string; nid?: string; category?: string };
+  const db = getDB();
+  const s = await getNotifSettings(db);
+  const nid = data.nid ?? req.identifier;
+  const title = req.content.title ?? "FitGain";
+  const body = req.content.body ?? "";
+  const url = data.url ?? "/";
+  const set = ACTION_SET[data.category ?? ""] ?? "generic";
+  await markRead(db, `h:${nid}`).catch(() => {});
+  await addNotification(db, { id: `h:${nid}`, category: (data.category ?? "system") as never, kind: "reminder", title, body, url, read: true }).catch(() => {});
+  switch (resp.actionIdentifier) {
+    case "snooze": await snooze(nid.replace(/^snooze:/, ""), title, body, url, s.snoozeMin, set); return null;
+    case "later": await snooze(nid.replace(/^snooze:/, ""), title, body, url, 60, set); return null;
+    case "dismiss": await Notifications.dismissNotificationAsync(req.identifier).catch(() => {}); return null;
+    case "log_meal": return url.startsWith("/meal/") ? `${url}?confirm=1` : "/nutrition";
+    case "add_water": return "/water?confirm=250";
+    case "start_workout": return "/workout-session";
+    case "view_report": return "/reports";
+    default: return url;
+  }
+}
+
+/** Android: lets Snooze / Reschedule / Dismiss work even when FitGain is fully closed. */
+export const BG_TASK = "fitgain-notification-actions";
+if (Platform.OS !== "web") {
+  try {
+    TaskManager.defineTask<Notifications.NotificationTaskPayload>(BG_TASK, async ({ data }) => {
+      if (data && "actionIdentifier" in data) {
+        try { await bootstrap(); await handleResponse(data as unknown as Notifications.NotificationResponse); } catch { /* shown next time the app opens */ }
+      }
+    });
+  } catch (e) { console.warn("background notification task", e); }
+}
+export function registerBackgroundActions() {
+  if (Platform.OS !== "web") Notifications.registerTaskAsync(BG_TASK).catch(() => {});
 }
 
 /** Rest timer alert that fires even if the app is in the background or the phone is locked. */
 export async function scheduleRestTimer(endsAt: number, exercise: string) {
   const seconds = Math.max(1, Math.round((endsAt - Date.now()) / 1000));
   if ((await permissionStatus()) !== "granted") return false;
+  if (!categoryActive(await getNotifSettings(getDB()), "rest_timer")) return false;
   await Notifications.cancelScheduledNotificationAsync(REST_TIMER_ID).catch(() => {});
   await Notifications.scheduleNotificationAsync({
     identifier: REST_TIMER_ID,

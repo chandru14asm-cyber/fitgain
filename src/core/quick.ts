@@ -6,13 +6,17 @@ import { hhmmNow, sleepMinutes, todayKey, uid } from "./time";
 
 export async function addWater(db: FitGainDB, ml: number, date = todayKey()) {
   if (!Number.isFinite(ml) || ml <= 0 || ml > 3000) throw new Error("Enter between 1 and 3000 ml");
-  await db.water.add({ id: uid("wa"), date, time: hhmmNow(), ml });
+  const id = uid("wa");
+  await db.water.add({ id, date, time: hhmmNow(), ml });
+  return id;
 }
 
 export async function logWeight(db: FitGainDB, kg: number, date = todayKey(), time = hhmmNow(), note = "") {
   if (!(kg >= 25 && kg <= 300)) throw new Error("Weight must be between 25 and 300 kg");
   if (date > todayKey()) throw new Error("Date can't be in the future");
-  await db.weights.add({ id: uid("w"), date, time, kg: Math.round(kg * 10) / 10, note });
+  const id = uid("w");
+  await db.weights.add({ id, date, time, kg: Math.round(kg * 10) / 10, note });
+  return id;
 }
 
 /** One sleep record per wake-up date; logging again updates it. */

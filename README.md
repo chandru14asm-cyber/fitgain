@@ -89,6 +89,17 @@ App Store release (not done, needs your approval): fill in the App Store listing
 
 Android 8.0 (API 26) or newer is required. For Google Play you need your own upload key and an AAB: `eas build --platform android --profile production` (EAS can create and store the key), then upload in the Play Console. That needs a one-time $25 Play developer account and your approval.
 
+## Notifications, pop-ups and achievements
+
+- **Smart reminders (local, on the phone):** FitGain plans one-off notifications for the next few days from what you've actually logged, and re-plans every time you log something or open the app. A logged meal cancels its reminder, water reminders stop at your daily target, there's no workout reminder on rest days or after a workout, meal reminders follow changed meal times, quiet hours are respected, and two reminders never land in the same minute. Missing logs are never treated as missed meals: messages ask, they don't accuse.
+- **Modes:** Minimal (meals, workouts, rest timer), Balanced (default: routine reminders and progress updates), Detailed (everything you've switched on, incl. recommendations and walk-day reminders). Every category, quiet hours, snooze length, sound, vibration, haptics, motivational messages, achievement animations, app-opening pop-ups, morning briefing, evening summary and weekly review can be changed in **More → Notification settings**.
+- **Action buttons:** Log meal, Add water, Start workout, Snooze, Reschedule +1 h, View report, Dismiss. "Log meal" and "Add water" open a confirmation in the app; nothing is recorded without you confirming.
+- **App-opening pop-ups:** one card at a time (bottom sheet), the most relevant one: meal not logged yet, morning briefing (once a day), workout still open, daily health check-in (energy, appetite, sleep quality, soreness), evening review, weekly summary, important recommendation, grocery/kitchen alert. Snooze, dismiss, or switch off nonessential kinds. Reopen the briefing, check-in or evening review from the notification centre.
+- **Toasts with Undo:** meal saved, item eaten, water, weight, exercise set, personal record, grocery purchased, report generated, backup completed, targets reached, and errors. Success only shows after the save worked.
+- **Achievements:** first meal, first workout, first weekly review, 7-day streak, consistent month, personal record, weight milestones (7-day average). Nothing rewards eating beyond your plan or fast gain.
+- **Notification centre (bell on Home):** All, Unread, Upcoming, Achievements, Recommendations; mark read, mark all read, clear. History is stored in SQLite on the phone.
+- **OS limits:** iPhone allows 64 pending notifications per app, so FitGain plans about 2–3 days ahead; open the app every couple of days to keep reminders flowing. Android may delay notifications a few minutes in battery saver/Doze. On iPhone, vibration follows the phone's own settings. Snooze/Reschedule/Dismiss buttons work with the app closed on Android (background task); on iPhone they work when iOS wakes the app, which is **not verified on a device yet**.
+
 ---
 
 ## Developer setup
@@ -160,7 +171,7 @@ IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group 
 
 ## Testing
 
-- **Unit tests:** `npm test`. 64 tests in 6 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, meal swaps by meal time, the day-by-day workout schedule, reminder scheduling (including the iPhone 64-notification limit), and backup validation.
+- **Unit tests:** `npm test`. 84 tests in 7 files run the real logic against a real SQLite engine (Node's built-in `node:sqlite`): migrations and indexes, persistence across close and reopen, duplicate prevention, transaction rollback, concurrent writes, nutrition maths, meal logging, grocery lists and purchases, inventory deduction, workout progression, consistency scoring, recommendations, weekly reports, meal swaps by meal time, the day-by-day workout schedule, smart notification planning (cancel when logged, water target, quiet hours, modes, no duplicates, time zones), notification history, pop-up selection, achievements, reminder scheduling (including the iPhone 64-notification limit), and backup validation.
 - **Type check:** `npm run typecheck` (strict TypeScript) is clean.
 - **Bundle:** `npx expo export --platform android` bundles the whole app with Hermes without errors.
 - **Android build:** the release APK was compiled with Gradle on Linux (see the delivery note for the result).

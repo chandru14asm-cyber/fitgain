@@ -489,3 +489,33 @@ export const WeeklyReportRecord = z.object({
   data: z.record(z.string(), z.unknown()),
 });
 export type WeeklyReportRecord = z.infer<typeof WeeklyReportRecord>;
+
+/* ------------------------------------------------------------------ */
+/* Notifications & achievements (v2)                                  */
+/* ------------------------------------------------------------------ */
+export const NOTIF_CATEGORIES = ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system"] as const;
+export type NotifCategory = (typeof NOTIF_CATEGORIES)[number];
+
+/** One entry in the in-app notification centre (history is kept on the phone only). */
+export const NotificationEntry = z.object({
+  id: z.string(),
+  createdAt: z.number(),
+  category: z.enum(NOTIF_CATEGORIES),
+  /** reminder = device notification; achievement; recommendation; info = in-app message */
+  kind: z.enum(["reminder", "achievement", "recommendation", "info"]),
+  title: z.string(),
+  body: z.string().default(""),
+  url: z.string().nullable().default(null),
+  read: z.boolean().default(false),
+});
+export type NotificationEntry = z.infer<typeof NotificationEntry>;
+
+export const AchievementRecord = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  unlockedAt: z.number(),
+  /** shown in a pop-up already */
+  seen: z.boolean().default(false),
+});
+export type AchievementRecord = z.infer<typeof AchievementRecord>;

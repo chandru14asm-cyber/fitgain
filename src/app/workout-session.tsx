@@ -9,7 +9,7 @@ import { planForDate, abandonSession, deleteSet, exerciseHistory, finishSession,
 import { formatDay, weekday } from "@/core/time";
 import { useLive } from "@/state/live";
 import { useClock, usePrefs, useProfile } from "@/state/hooks";
-import { haptic, run } from "@/state/ui";
+import { haptic, run, toast } from "@/state/ui";
 import { Badge, Button, Card, Chip, IconButton, Input, Note, Row, T, ToggleRow, Group } from "@/ui/kit";
 import { ExerciseGuide } from "@/ui/workout/ExerciseGuide";
 import { RestTimer, type RestState } from "@/ui/workout/RestTimer";
@@ -186,6 +186,13 @@ function ExerciseBlock({ se, idx, session, open, onToggle, sets, exercise, alter
     }));
     if (!s || s === true) return;
     haptic.success();
+    // Personal record? Compare with every earlier pain-free set of this exercise.
+    const earlier = (await db.setLogs.where("exerciseId").equals(se.exerciseId).toArray()).filter((x) => x.id !== s.id && x.pain < 4);
+    const best = (x: { reps: number | null; seconds: number | null }) => x.reps ?? x.seconds ?? 0;
+    const prevBest = earlier.reduce((m, x) => Math.max(m, best(x)), 0);
+    const isPR = earlier.length > 0 && s.pain < 4 && best(s) > prevBest;
+    toast(isPR ? `New personal record: ${se.name} ${isTime ? `${s.seconds} s` : `${s.reps} reps`}` : `Set ${nextIdx + 1} saved`, "ok",
+      { label: "Undo", onPress: () => { void run(() => deleteSet(db, s.id), "Set removed"); } });
     if (s.pain >= 4) { haptic.warn(); return; }
     const last = nextIdx + 1 >= se.sets;
     if (last) {

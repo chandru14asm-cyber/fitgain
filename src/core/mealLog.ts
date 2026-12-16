@@ -273,3 +273,8 @@ export async function saveTemplate(db: FitGainDB, t: MealTemplate) {
 export async function deleteTemplate(db: FitGainDB, id: string) {
   await db.mealTemplates.delete(id);
 }
+
+/** Undo support: put a meal back exactly as it was before an action. */
+export async function restoreMeal(db: FitGainDB, snapshot: MealLog) {
+  await db.mealLogs.put({ ...snapshot, updatedAt: Date.now() });
+}

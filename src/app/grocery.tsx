@@ -66,7 +66,7 @@ export default function Grocery() {
                 <View key={r.foodId}>
                   <Row gap={12} style={{ paddingVertical: 10, paddingHorizontal: 16, minHeight: 56 }}>
                     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${r.name}, ${done ? "purchased" : "not purchased"}`} hitSlop={8}
-                      onPress={() => { haptic.tap(); run(() => togglePurchased(getDB(), r, key(r), today, chk?.actualPrice ?? null)); }}>
+                      onPress={() => { haptic.tap(); run(() => togglePurchased(getDB(), r, key(r), today, chk?.actualPrice ?? null), done ? `${r.name} unmarked` : `${r.name} purchased`); }}>
                       <Ionicons name={done ? "checkmark-circle" : "ellipse-outline"} size={28} color={done ? c.accent : c.text3} />
                     </Pressable>
                     <View style={{ flex: 1 }}>

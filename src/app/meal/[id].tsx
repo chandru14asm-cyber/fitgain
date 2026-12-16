@@ -5,19 +5,19 @@ import { Alert, Platform, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { getDB } from "@/core/db";
 import type { LogItem } from "@/core/types";
-import { completeMeal, deleteMeal, mealNutrients, removeItem, resetMeal, setItemActual, setItemNote, setItemStatus, skipMeal, updateMealMeta } from "@/core/mealLog";
+import { restoreMeal, completeMeal, deleteMeal, mealNutrients, removeItem, resetMeal, setItemActual, setItemNote, setItemStatus, skipMeal, updateMealMeta } from "@/core/mealLog";
 import { formatQty, logItemNutrients, logItemPlanned, UNIT_LABEL } from "@/core/nutrition";
 import { formatTime12, hmToLocalDate, localHM } from "@/core/time";
 import { useLive } from "@/state/live";
 import { useT } from "@/state/i18n";
-import { run } from "@/state/ui";
+import { run, runUndo } from "@/state/ui";
 import { Button, Card, Chip, Input, Note, Row, Screen, Stepper, T } from "@/ui/kit";
 import { MacroLine, stepFor } from "@/ui/food";
 import { isConsumed } from "@/ui/nutrition/MealCard";
 import { useColors } from "@/ui/theme";
 
 export default function MealScreen() {
-  const { id, item } = useLocalSearchParams<{ id: string; item?: string }>();
+  const { id, item, confirm } = useLocalSearchParams<{ id: string; item?: string; confirm?: string }>();
   const c = useColors();
   const { t, lang } = useT();
   const meal = useLive((db) => db.mealLogs.get(id), [id]);
@@ -34,6 +34,14 @@ export default function MealScreen() {
   return (
     <Screen padBottom={false}>
       <Stack.Screen options={{ title: meal.title }} />
+      {confirm === "1" && meal.status === "upcoming" && (
+        <Card style={{ gap: 10, borderColor: c.accent }}>
+          <T v="headline">Did you have {meal.title.toLowerCase()} as planned?</T>
+          <T v="sub" c="text2">Nothing is logged until you choose. If you ate different amounts, tap the foods below instead.</T>
+          <Button title="Yes, log as planned" icon="checkmark-done" onPress={async () => { const snap = meal; await runUndo(() => completeMeal(db, meal.id), `${meal.title} saved`, () => restoreMeal(db, snap)); router.setParams({ confirm: undefined }); }} />
+          <Button kind="secondary" title="Not yet" onPress={() => router.setParams({ confirm: undefined })} />
+        </Card>
+      )}
       <Card style={{ gap: 8 }}>
         <Row style={{ justifyContent: "space-between" }}>
           <T v="title2">{meal.title}</T>

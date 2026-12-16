@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { getDB } from "@/core/db";
+import { markWeekReviewed } from "@/core/achievements";
 import { View } from "react-native";
 import { loadRange } from "@/core/dayData";
 import { buildWeeklyReport, reportRows, reportToCsv, reportToHtml, reportToJson } from "@/core/report";
@@ -13,15 +16,18 @@ import { useColors } from "@/ui/theme";
 export default function Reports() {
   const c = useColors();
   const { today } = useClock();
-  const [ws, setWs] = useState(weekStart(today));
+  const { week } = useLocalSearchParams<{ week?: string }>();
+  const [ws, setWs] = useState(week && /^\d{4}-\d{2}-\d{2}$/.test(week) ? weekStart(week) : weekStart(today));
   const d = useLive(async (db) => {
     const data = await loadRange(db, addDays(ws, -7), addDays(ws, 6));
     const ex = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
     return { r: buildWeeklyReport(data, ws, ex, today), saved: await db.weeklyReports.count() };
   }, [ws, today]);
+  const current = ws === weekStart(today);
+  // Looking at a finished week's report counts as your weekly review.
+  useEffect(() => { if (!current) markWeekReviewed(getDB(), ws).catch(() => {}); }, [ws, current]);
   if (!d) return null;
   const { r } = d;
-  const current = ws === weekStart(today);
   const base = `fitgain-report-${r.weekStart}`;
   return (
     <Screen>
@@ -36,9 +42,9 @@ export default function Reports() {
         </Row>
       </Card>
       <Row gap={8}>
-        <View style={{ flex: 1 }}><Button small kind="secondary" icon="document-outline" title="PDF" onPress={() => run(() => sharePdf(reportToHtml(r), `${base}.pdf`))} /></View>
-        <View style={{ flex: 1 }}><Button small kind="secondary" icon="grid-outline" title="CSV" onPress={() => run(() => shareText(`${base}.csv`, reportToCsv(r), "text/csv", "public.comma-separated-values-text"))} /></View>
-        <View style={{ flex: 1 }}><Button small kind="secondary" icon="code-slash-outline" title="JSON" onPress={() => run(() => shareText(`${base}.json`, reportToJson(r), "application/json", "public.json"))} /></View>
+        <View style={{ flex: 1 }}><Button small kind="secondary" icon="document-outline" title="PDF" onPress={() => run(() => sharePdf(reportToHtml(r), `${base}.pdf`), "Report generated")} /></View>
+        <View style={{ flex: 1 }}><Button small kind="secondary" icon="grid-outline" title="CSV" onPress={() => run(() => shareText(`${base}.csv`, reportToCsv(r), "text/csv", "public.comma-separated-values-text"), "Report generated")} /></View>
+        <View style={{ flex: 1 }}><Button small kind="secondary" icon="code-slash-outline" title="JSON" onPress={() => run(() => shareText(`${base}.json`, reportToJson(r), "application/json", "public.json"), "Report generated")} /></View>
       </Row>
       <Group>
         {reportRows(r).slice(1).map(([k, v]) => <ListItem key={k} title={k} right={<T v="callout" style={{ fontWeight: "600", maxWidth: 170, textAlign: "right" }}>{v}</T>} />)}
