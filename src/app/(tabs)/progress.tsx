@@ -16,6 +16,9 @@ import { Bars, LineChart, type Pt } from "@/ui/charts";
 import { Badge, Bar, Button, Card, Chip, Empty, Group, IconButton, ListItem, Note, Row, Screen, Segmented, Stat, T } from "@/ui/kit";
 import { useRange } from "@/ui/progress/RangeFilter";
 import { useColors } from "@/ui/theme";
+import { activeGoals } from "@/core/personal/store";
+import { computeMetrics, showWeeklyGain, showWeightLadder } from "@/core/personal/metrics";
+import { tx } from "@/ui/dashboard/widgets";
 
 type Tab = "weight" | "charts" | "streaks" | "body";
 
@@ -33,12 +36,42 @@ export default function ProgressTab() {
         <Chip icon="flag-outline" label="Goals" onPress={() => router.push("/goals")} />
         <Chip icon="journal-outline" label="Journal" onPress={() => router.push("/journal")} />
       </ScrollView>
+      <GoalProgress />
       <Segmented<Tab> value={tab} onChange={setTab} options={[{ key: "weight", label: "Weight" }, { key: "charts", label: "Charts" }, { key: "streaks", label: "Streaks" }, { key: "body", label: "Body" }]} />
       {tab === "weight" && <WeightView />}
       {tab === "charts" && <ChartsView />}
       {tab === "streaks" && <StreaksView />}
       {tab === "body" && <BodyView />}
     </Screen>
+  );
+}
+
+function GoalProgress() {
+  const { today } = useClock();
+  const { lang } = useT();
+  const m = useLive(async (db) => {
+    const goals = await activeGoals(db);
+    const hasStored = (await db.fitGoals.count()) > 0;
+    const prefs = await db.dashboard.get("dashboard");
+    return { list: await computeMetrics(db, goals, hasStored, today), hide: prefs?.hideSensitive ?? false };
+  }, [today]);
+  if (!m) return null;
+  const list = m.list.filter((x) => !(m.hide && x.sensitive));
+  if (!list.length) return null;
+  return (
+    <Card style={{ gap: 10 }}>
+      <T v="headline">{tx(lang, "Progress for your goals", "உங்கள் இலக்குகளின் முன்னேற்றம்")}</T>
+      {list.map((x) => (
+        <Pressable key={x.key} disabled={!x.href} accessibilityRole={x.href ? "button" : undefined} accessibilityLabel={`${x.label}: ${x.value}. ${x.sub}`} onPress={() => x.href && router.push(x.href as never)} style={{ minHeight: 44, justifyContent: "center" }}>
+          <Row style={{ justifyContent: "space-between" }}>
+            <T v="callout" style={{ flex: 1 }}>{x.label}</T>
+            <T v="num">{x.value}</T>
+          </Row>
+          <T v="caption" c="text2">{x.sub} · {x.kind === "measured" ? tx(lang, "measured from your logs", "உங்கள் பதிவுகளிலிருந்து") : tx(lang, "estimated", "மதிப்பீடு")}</T>
+        </Pressable>
+      ))}
+      <T v="caption" c="text3">{tx(lang, "Weight is only one signal. Days you didn't log are never counted as missed.", "எடை ஒரு குறிகாட்டி மட்டுமே. பதிவு செய்யாத நாட்கள் தவறியதாக எண்ணப்படாது.")}</T>
+    </Card>
   );
 }
 
@@ -49,14 +82,17 @@ function WeightView() {
   const targets = useTargets(today);
   const { range, ui } = useRange(today, "30");
   const weights = useLive((db) => db.weights.toArray(), []);
-  if (!weights || !profile || !targets) return null;
+  const gf = useLive(async (db) => ({ goals: await activeGoals(db), has: (await db.fitGoals.count()) > 0 }), []);
+  if (!weights || !profile || !targets || !gf) return null;
+  const ladder = showWeightLadder(gf.goals, gf.has);
+  const gainBars = showWeeklyGain(gf.goals, gf.has);
   const daily = dailyWeights(weights);
   const latest = latestWeight(weights);
   const cur = latest?.kg ?? profile.startWeightKg;
   const tw = profile.targetWeights;
   const milestones = [{ kg: tw.initial, label: "Initial" }, { kg: tw.intermediate, label: "Intermediate" }, { kg: tw.longTerm, label: "Long-term" }];
   const target = milestones.find((m) => m.kg > cur)?.kg ?? tw.longTerm;
-  const fc = forecastTarget(daily, today, target);
+  const fc = ladder ? forecastTarget(daily, today, target) : { status: "none" as const, message: "Your weight trend is shown without a target because your goals don't include a weight target.", etaDate: null, points: null };
   const series = avgSeries(daily, range.from, range.to);
   const points: Pt[] = series.filter((s) => s.weight !== null).map((s) => ({ date: s.date, y: s.weight! }));
   const trend: Pt[] = series.filter((s) => s.avg7 !== null).map((s) => ({ date: s.date, y: s.avg7! }));
@@ -83,7 +119,8 @@ function WeightView() {
     <>
       <Row gap={10}>
         <Stat label="Current" value={`${cur.toFixed(1)} kg`} sub={latest ? formatDay(latest.date) : "starting weight"} />
-        <Stat label="Since start" value={`${gained >= 0 ? "+" : ""}${gained.toFixed(1)} kg`} sub={`from ${profile.startWeightKg} kg`} />
+        {ladder && <Stat label="Since start" value={`${gained >= 0 ? "+" : ""}${gained.toFixed(1)} kg`} sub={`from ${profile.startWeightKg} kg`} />}
+        {!ladder && <Stat label="First logged" value={`${profile.startWeightKg} kg`} sub="starting weight" />}
       </Row>
       <Row gap={10}>
         <Stat label="This week" value={wk === null ? "–" : `${wk >= 0 ? "+" : ""}${Math.round(wk * 1000)} g`} sub="7-day average change" />
@@ -97,7 +134,7 @@ function WeightView() {
         <T v="caption" c="text2">{fc.message}</T>
       </Card>
 
-      <Card style={{ gap: 10 }}>
+      {ladder && <Card style={{ gap: 10 }}>
         <T v="headline">Milestones</T>
         {milestones.map((m) => {
           const done = cur >= m.kg;
@@ -110,14 +147,14 @@ function WeightView() {
           );
         })}
         {fc.etaDate ? <T v="caption" c="text2">At the current trend, {target} kg around {formatDay(fc.etaDate, { day: "numeric", month: "short", year: "numeric" })} (estimate).</T> : null}
-      </Card>
+      </Card>}
 
-      <Card style={{ gap: 6 }}>
+      {gainBars ? <Card style={{ gap: 6 }}>
         <T v="headline">Weekly gain (g)</T>
         <Bars data={weeks} target={targets.weeklyGainMinG} unit=" g" dateFmt={{ day: "numeric", month: "short" }} />
         <T v="caption" c="text2">Change in the 7-day average. Target {targets.weeklyGainMinG}–{targets.weeklyGainMaxG} g/week. Empty weeks had fewer than 3 weigh-ins.</T>
         {weeks.some((w) => w.value !== null && w.value > targets.weeklyGainMaxG) && <Note tone="warn">Some weeks were above your gain range. Faster gain is usually more fat.</Note>}
-      </Card>
+      </Card> : <Card style={{ gap: 6 }}><T v="headline">Weekly change (g)</T><Bars data={weeks} unit=" g" dateFmt={{ day: "numeric", month: "short" }} /><T v="caption" c="text2">Change in the 7-day average, measured. Empty weeks had fewer than 3 weigh-ins. No target is applied.</T></Card>}
       {months.length > 0 && (
         <Card style={{ gap: 6 }}>
           <T v="headline">Monthly change (g)</T>

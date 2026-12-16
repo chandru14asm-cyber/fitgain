@@ -16,7 +16,9 @@ export async function widgetSnapshot(db: FitGainDB) {
   const n = dayNutrients(meals);
   const nm = nextMeal(meals, minutesNow());
   const lw = latestWeight(weights);
-  const tw = profile?.targetWeights;
+  const hasStored = (await db.fitGoals.count()) > 0;
+  const weightGoal = !hasStored || (await db.fitGoals.where("status").equals("active").toArray()).some((g) => g.kind === "healthy_weight_gain");
+  const tw = weightGoal ? profile?.targetWeights : undefined;
   const goal = tw ? [tw.initial, tw.intermediate, tw.longTerm].find((g) => !lw || g > lw.kg) ?? tw.longTerm : null;
   const waterMl = water.reduce((a, w) => a + w.ml, 0);
   const [sleep, sessions, sets, plan] = await Promise.all([
