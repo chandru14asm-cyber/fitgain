@@ -1,3 +1,4 @@
+import type * as P from "./personal/types";
 import type {
   Profile, Targets, Preferences, Food, Recipe, MealTemplate, MealLog, Substitution,
   Exercise, WorkoutPlanDay, WorkoutSession, SetLog, WeightRecord, BodyMeasurement,
@@ -93,6 +94,12 @@ export const SCHEMA: Record<string, TableDef> = {
   dietSettings: { pk: "id" },
   foodRules: { pk: "key", cols: [c("state"), c("freq")] },
   foodCategories: { pk: "id" },
+  // v8: FitGain 2.0 personalization (all private to the profile's own file)
+  personalization: { pk: "id" },
+  fitGoals: { pk: "id", cols: [c("status"), c("kind"), c("priority", "INTEGER")], indexes: [{ cols: ["status"] }] },
+  fitPhases: { pk: "id", cols: [c("status"), c("startDate")], indexes: [{ cols: ["startDate"] }] },
+  workoutPlanVersions: { pk: "id", cols: [c("createdAt", "INTEGER"), c("archived", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
+  dashboard: { pk: "id" },
 };
 
 export const ALL_TABLES = [
@@ -103,6 +110,7 @@ export const ALL_TABLES = [
   "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions",
   "journal", "goals", "corrections", "exerciseAssets",
   "dietSettings", "foodRules", "foodCategories",
+  "personalization", "fitGoals", "fitPhases", "workoutPlanVersions", "dashboard",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -173,6 +181,13 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 7,
     up: async (d) => {
       for (const name of ["dietSettings", "foodRules", "foodCategories"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
+    },
+  },
+  {
+    // FitGain 2.0: personalization, fitness goals, journey phases, workout plan versions, dashboard layout. Additive only.
+    version: 8,
+    up: async (d) => {
+      for (const name of ["personalization", "fitGoals", "fitPhases", "workoutPlanVersions", "dashboard"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
     },
   },
 ];
@@ -386,6 +401,11 @@ export class FitGainDB {
   dietSettings: Table<DietSettings>;
   foodRules: Table<FoodRule>;
   foodCategories: Table<CustomCategory>;
+  personalization: Table<P.Personalization>;
+  fitGoals: Table<P.FitGoal>;
+  fitPhases: Table<P.FitPhase>;
+  workoutPlanVersions: Table<P.WorkoutPlanVersion>;
+  dashboard: Table<P.DashboardPrefs>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -412,6 +432,11 @@ export class FitGainDB {
     this.dietSettings = t("dietSettings");
     this.foodRules = t("foodRules");
     this.foodCategories = t("foodCategories");
+    this.personalization = t("personalization");
+    this.fitGoals = t("fitGoals");
+    this.fitPhases = t("fitPhases");
+    this.workoutPlanVersions = t("workoutPlanVersions");
+    this.dashboard = t("dashboard");
   }
 
   table(name: TableName): Table<unknown, unknown> {

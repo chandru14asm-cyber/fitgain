@@ -16,7 +16,7 @@ import { saveGoal } from "@/core/goals";
 import { nodeDriver } from "../nodeDriver";
 
 const DAY = "2026-12-14";
-const LATER_TABLES = ["dietSettings", "foodRules", "foodCategories", "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions", "journal", "goals", "corrections", "exerciseAssets"];
+const LATER_TABLES = ["dietSettings", "foodRules", "foodCategories", "personalization", "fitGoals", "fitPhases", "workoutPlanVersions", "dashboard", "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions", "journal", "goals", "corrections", "exerciseAssets"];
 
 describe("upgrade from the first released database (v1)", () => {
   it("keeps every existing record and adds the new tables", async () => {

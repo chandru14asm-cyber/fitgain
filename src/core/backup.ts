@@ -1,3 +1,4 @@
+import * as P from "./personal/types";
 import { z } from "zod";
 import type { FitGainDB } from "./db";
 import { ALL_TABLES } from "./db";
@@ -20,6 +21,7 @@ const ROW_SCHEMAS: Partial<Record<string, z.ZodType>> = {
   journal: T3.JournalEntry, goals: T3.Goal, corrections: T3.CorrectionRecord,
   exerciseAssets: T.ExerciseAsset,
   dietSettings: D.DietSettings, foodRules: D.FoodRule, foodCategories: D.CustomCategory,
+  personalization: P.Personalization, fitGoals: P.FitGoal, fitPhases: P.FitPhase, workoutPlanVersions: P.WorkoutPlanVersion, dashboard: P.DashboardPrefs,
 };
 
 export const BACKUP_FORMAT = "fitgain-backup";
