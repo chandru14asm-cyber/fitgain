@@ -8,10 +8,10 @@ import { scoreRange, streaks } from "@/core/consistency";
 import { evaluate } from "@/core/recommendations";
 import { addWater } from "@/core/quick";
 import { getDB } from "@/core/db";
-import { activeGoals } from "@/core/personal/store";
-import { primaryGoalKind, resolveDashboard, visibleWidgets } from "@/core/personal/dashboard";
+import { loadGoalFocus } from "@/core/personal/goalFocus";
+import { resolveDashboard, visibleWidgets } from "@/core/personal/dashboard";
 import { currentPhase, phasePrimaryKind } from "@/core/personal/journey";
-import { showWeightLadder } from "@/core/personal/metrics";
+import { layoutKind, weightGainFocus } from "@/core/personal/metrics";
 import { useLive } from "@/state/live";
 import { useClock, usePrefs, useProfile, useTargets } from "@/state/hooks";
 import { useT } from "@/state/i18n";
@@ -31,13 +31,12 @@ export default function Home() {
     const data = await loadRange(db, addDays(today, -59), today);
     const plan = await planForDate(db, today);
     const unread = (await db.notifications.toArray()).filter((n) => !n.read).length;
-    const goals = await activeGoals(db);
-    const hasStored = (await db.fitGoals.count()) > 0;
-    const kind = (await phasePrimaryKind(db)) ?? primaryGoalKind(goals);
+    const focus = await loadGoalFocus(db);
+    const kind = (await phasePrimaryKind(db)) ?? layoutKind(focus);
     const dash = await resolveDashboard(db, kind);
     const phase = await currentPhase(db);
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
-    return { data, plan, unread, goals, hasStored, dash, phase, exercises };
+    return { data, plan, unread, focus, dash, phase, exercises };
   }, [today]);
 
   if (!profile || !targets || !d) return <Screen title=" "><T c="text2">Loading…</T></Screen>;
@@ -51,7 +50,7 @@ export default function Home() {
   const dateLabel = new Intl.DateTimeFormat(lang === "ta" ? "ta-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${today}T00:00:00Z`));
   const ctx = {
     today, minutes, lang: lang as Lang, profile, targets, data, plan: d.plan, exercises: d.exercises, phase: d.phase,
-    weightLadder: showWeightLadder(d.goals, d.hasStored), t: t as never,
+    weightLadder: weightGainFocus(d.focus), t: t as never,
   };
   const keys = visibleWidgets(d.dash);
   const plan = d.plan;

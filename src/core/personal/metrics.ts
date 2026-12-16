@@ -1,5 +1,6 @@
 import type { FitGainDB } from "../db";
 import type { FitGoal, FitnessGoal } from "./types";
+import { loadGoalFocus, type GoalFocus } from "./goalFocus";
 import { avg7, dailyWeights, latestWeight, mean } from "../analytics";
 import { loadRange } from "../dayData";
 import { dayNutrients } from "../mealLog";
@@ -28,14 +29,6 @@ export interface Metric {
 
 const active = (goals: Pick<FitGoal, "kind" | "status">[]) => goals.filter((g) => g.status === "active").map((g) => g.kind);
 const has = (goals: Pick<FitGoal, "kind" | "status">[], ...kinds: FitnessGoal[]) => active(goals).some((k) => kinds.includes(k));
-
-/** Weight targets (ladder, weekly gain) only make sense for someone with a weight-gain goal. No goals stored yet = the original single-user behaviour. */
-export function showWeightLadder(goals: Pick<FitGoal, "kind" | "status">[], hasStoredGoals: boolean) {
-  return !hasStoredGoals || has(goals, "healthy_weight_gain");
-}
-export function showWeeklyGain(goals: Pick<FitGoal, "kind" | "status">[], hasStoredGoals: boolean) {
-  return showWeightLadder(goals, hasStoredGoals);
-}
 
 /** Which metrics matter for the active goals, in priority order. Weight is never the only one. */
 export function metricKeysFor(goals: Pick<FitGoal, "kind" | "status">[], hasStoredGoals: boolean): MetricKey[] {
@@ -135,4 +128,17 @@ export async function computeMetrics(db: FitGainDB, goals: FitGoal[], hasStoredG
     }
   }
   return out;
+}
+
+/** Goal kind that drives layouts: only real fitness goals (the legacy first-user text keeps today's layout until goals exist). */
+export const layoutKind = (f: GoalFocus): FitnessGoal | null => (f.source === "goals" ? f.primary : null);
+/** Weight targets and weekly-gain bars only for someone whose goal is to gain weight (including the original first user). */
+export const weightGainFocus = (f: GoalFocus) => f.weight === "gain";
+const asGoals = (f: GoalFocus) => f.kinds.map((kind) => ({ kind, status: "active" as const }));
+
+/** Metrics for the profile's current goal focus. */
+export async function focusMetrics(db: FitGainDB, today: string) {
+  const f = await loadGoalFocus(db);
+  const goals = (await db.fitGoals.toArray()) as FitGoal[];
+  return computeMetrics(db, f.source === "goals" ? goals.filter((g) => g.status === "active") : (asGoals(f) as unknown as FitGoal[]), f.source !== "none", today);
 }

@@ -2,8 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Alert, Pressable, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { getDB } from "@/core/db";
-import { activeGoals } from "@/core/personal/store";
-import { primaryGoalKind, moveWidget, resetDashboard, resolveDashboard, setHideSensitive, setWidgetVisible, WIDGET_INFO } from "@/core/personal/dashboard";
+import { loadGoalFocus } from "@/core/personal/goalFocus";
+import { layoutKind } from "@/core/personal/metrics";
+import { moveWidget, resetDashboard, resolveDashboard, setHideSensitive, setWidgetVisible, WIDGET_INFO } from "@/core/personal/dashboard";
 import { phasePrimaryKind } from "@/core/personal/journey";
 import { FITNESS_GOAL_INFO } from "@/core/personal/types";
 import { useLive } from "@/state/live";
@@ -17,7 +18,7 @@ export default function DashboardEdit() {
   const c = useColors();
   const { lang } = useT();
   const d = useLive(async (db) => {
-    const kind = (await phasePrimaryKind(db)) ?? primaryGoalKind(await activeGoals(db));
+    const kind = (await phasePrimaryKind(db)) ?? layoutKind(await loadGoalFocus(db));
     return { kind, dash: await resolveDashboard(db, kind) };
   }, []);
   if (!d) return null;

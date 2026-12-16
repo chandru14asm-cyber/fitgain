@@ -5,7 +5,7 @@ import { scoreRange, streaks, STREAK_THRESHOLD } from "./consistency";
 import { addDays, rangeKeys, weekday } from "./time";
 import { dayNutrients } from "./mealLog";
 import { targetsFor } from "./dayData";
-import { activeGoals } from "./personal/store";
+import { loadGoalFocus } from "./personal/goalFocus";
 
 /**
  * Achievements reward steady, healthy habits: logging, training and
@@ -82,9 +82,7 @@ export async function earnedIds(db: FitGainDB, today: string): Promise<Set<strin
 
   // weight milestones: only for someone with a weight-gain goal (or no goals stored yet),
   // from the 7-day average, and never when the pace since the start was faster than 0.5 kg a week
-  const goals = await activeGoals(db);
-  const hasStored = (await db.fitGoals.count()) > 0;
-  const weightGoal = !hasStored || goals.some((g) => g.kind === "healthy_weight_gain");
+  const weightGoal = (await loadGoalFocus(db)).weight === "gain";
   const profile = await db.profile.get("me");
   const allW = await db.weights.toArray();
   const recent = allW.filter((w) => w.date > addDays(today, -7));

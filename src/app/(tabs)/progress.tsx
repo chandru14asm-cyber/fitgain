@@ -16,8 +16,8 @@ import { Bars, LineChart, type Pt } from "@/ui/charts";
 import { Badge, Bar, Button, Card, Chip, Empty, Group, IconButton, ListItem, Note, Row, Screen, Segmented, Stat, T } from "@/ui/kit";
 import { useRange } from "@/ui/progress/RangeFilter";
 import { useColors } from "@/ui/theme";
-import { activeGoals } from "@/core/personal/store";
-import { computeMetrics, showWeeklyGain, showWeightLadder } from "@/core/personal/metrics";
+import { loadGoalFocus } from "@/core/personal/goalFocus";
+import { focusMetrics, weightGainFocus } from "@/core/personal/metrics";
 import { tx } from "@/ui/dashboard/widgets";
 
 type Tab = "weight" | "charts" | "streaks" | "body";
@@ -50,10 +50,8 @@ function GoalProgress() {
   const { today } = useClock();
   const { lang } = useT();
   const m = useLive(async (db) => {
-    const goals = await activeGoals(db);
-    const hasStored = (await db.fitGoals.count()) > 0;
     const prefs = await db.dashboard.get("dashboard");
-    return { list: await computeMetrics(db, goals, hasStored, today), hide: prefs?.hideSensitive ?? false };
+    return { list: await focusMetrics(db, today), hide: prefs?.hideSensitive ?? false };
   }, [today]);
   if (!m) return null;
   const list = m.list.filter((x) => !(m.hide && x.sensitive));
@@ -82,10 +80,10 @@ function WeightView() {
   const targets = useTargets(today);
   const { range, ui } = useRange(today, "30");
   const weights = useLive((db) => db.weights.toArray(), []);
-  const gf = useLive(async (db) => ({ goals: await activeGoals(db), has: (await db.fitGoals.count()) > 0 }), []);
+  const gf = useLive(async (db) => weightGainFocus(await loadGoalFocus(db)), []);
   if (!weights || !profile || !targets || !gf) return null;
-  const ladder = showWeightLadder(gf.goals, gf.has);
-  const gainBars = showWeeklyGain(gf.goals, gf.has);
+  const ladder = gf;
+  const gainBars = gf;
   const daily = dailyWeights(weights);
   const latest = latestWeight(weights);
   const cur = latest?.kg ?? profile.startWeightKg;
