@@ -282,3 +282,19 @@ Smaller Android APK: `-PreactNativeArchitectures=arm64-v8a` builds only for 64-b
 - Storage class and shelf life per food (`src/core/storage.ts`) with "use soon" reminders in Grocery and Inventory. Age counts from the day a purchase was ticked or stock was raised (meta key `stockedAt`). General guidance only.
 - `nuts-seeds` screen: nuts, seeds and dried fruit in g, pieces, tsp or tbsp with real nutrition, omega-3 only when known, cost when priced, added to today's meal as planned or eaten. Foods excluded by Food preferences are hidden.
 - `gramsPerUnit` now derives a missing teaspoon or tablespoon from the other (1 tbsp = 3 tsp). No migration; `PriceEntry` gained optional `packetSize` and `per: "packet"`.
+
+## Food preferences and nutrition database upgrade: overall status (2026-12-16)
+
+What it adds: diet presets (vegetarian, vegan, eggetarian, non-vegetarian, pescatarian, mixed, custom), per-category and per-food Preferred / Allowed / Excluded with frequency and meal rules, allergies, intolerances and restrictions as mandatory exclusions, micronutrients, a meal generator (1 meal to 28 days), diet-aware swaps and replacements, Ask FitGain food commands, grocery packets and budget metrics, and a nuts and seeds screen.
+
+Data sources:
+- 113 foods from ICMR-NIN IFCT 2017 (`scripts/build-ifct-foods.py`, `src/core/seed/foodsV7.ts`).
+- 14 foods IFCT does not list, from USDA FoodData Central SR Legacy (public domain): chia, pumpkin and hemp seeds, hazelnuts, Brazil nuts, pecans, prunes, dried figs, olive oil, firm tofu, cheddar, butter, Greek yogurt, buffalo meat (`scripts/build-usda-foods.py`, `src/core/seed/foodsUsda.ts`, catalog version 8). Carbohydrate is stored as available carbohydrate (USDA total minus fibre) to match IFCT.
+- Watermelon seeds were left out: USDA lists no fibre for them, and values are never guessed. Missing nutrients stay "not known", never 0. B12 is not in IFCT, so it is only known for USDA foods.
+- No prices were added for new foods. Costs use prices you enter.
+
+Safety defaults: existing installs keep the eggetarian default; meat, fish, seafood, nuts, seeds and dried fruits added by the upgrade start switched off; every red meat stays off until turned on one by one; no plan is replaced without your choice (Keep / Update future meals / Generate new). Ingredient filtering cannot guarantee protection against cross-contamination.
+
+Checks: 190 unit tests (including the 8 required validation checks in `tests/unit/food-prefs-safety.test.ts`), strict TypeScript, web preview of every new screen with no page errors, signed 64-bit Android APK. Not tested on a real phone. iOS needs a new Codemagic build.
+
+Rollback: branch `checkpoint-pre-food-preferences` (814ae1e) is the app before this upgrade. Database migrations v7 only add tables, so data stays readable.
