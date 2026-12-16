@@ -228,6 +228,10 @@ function App() {
           <Stack.Screen name="preset-edit" options={{ presentation: "modal", title: "Meal preset" }} />
           <Stack.Screen name="equipment" options={{ title: "Home equipment" }} />
           <Stack.Screen name="ask" options={{ title: "Ask FitGain" }} />
+          <Stack.Screen name="meal-prep" options={{ title: "Meal prep calendar" }} />
+          <Stack.Screen name="weekly-planner" options={{ title: "Plan next week" }} />
+          <Stack.Screen name="modes" options={{ title: "Travel, busy & recovery" }} />
+          <Stack.Screen name="cook/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
           <Stack.Screen name="eat-now" options={{ title: "What should I eat now?" }} />
           <Stack.Screen name="weekly-plan" options={{ title: "Weekly meal plan" }} />
           <Stack.Screen name="template/[id]" options={{ title: "Edit planned meal" }} />

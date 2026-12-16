@@ -2,6 +2,7 @@ import type { FitGainDB } from "./db";
 import type { WorkoutDayType, WorkoutPlanDay, WorkoutSession } from "./types";
 import { addDays, weekday } from "./time";
 import { restDay, runDay } from "./seed/workouts";
+import { activeModeOn, modeDayType, modesBetween } from "./modes";
 
 /**
  * Day-by-day workout schedule.
@@ -36,14 +37,33 @@ export function resolvePlan(date: string, weekPlans: WorkoutPlanDay[], override?
   return weekPlans.find((p) => p.weekday === wd);
 }
 
-export async function getDayOverride(db: FitGainDB, date: string): Promise<WorkoutDayType | null> {
-  const m = await db.meta.get(key(date));
-  return ((m?.value as { type?: WorkoutDayType } | undefined)?.type) ?? null;
+async function explicitBetween(db: FitGainDB, from: string, to: string): Promise<Map<string, WorkoutDayType>> {
+  const rows = await db.meta.where("key").between(key(from), `${key(to)}\uffff`, true, true).toArray();
+  return new Map(rows.map((r) => [r.key.slice(5), (r.value as { type: WorkoutDayType }).type]));
 }
 
+/**
+ * Per-date day types: your own change for a date wins; otherwise an active
+ * Travel/Recovery mode may change the weekly plan's type for that date.
+ */
 export async function overridesBetween(db: FitGainDB, from: string, to: string): Promise<Map<string, WorkoutDayType>> {
-  const rows = await db.meta.where("key").between(key(from), `${key(to)}￿`, true, true).toArray();
-  return new Map(rows.map((r) => [r.key.slice(5), (r.value as { type: WorkoutDayType }).type]));
+  const out = await explicitBetween(db, from, to);
+  const modes = await modesBetween(db, from, to);
+  if (modes.length) {
+    const plans = await db.workoutPlan.toArray();
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      if (out.has(d)) continue;
+      const m = activeModeOn(modes, d);
+      const planned = plans.find((p) => p.weekday === weekday(d))?.type;
+      const t = m && planned ? modeDayType(m.kind, planned) : null;
+      if (t) out.set(d, t);
+    }
+  }
+  return out;
+}
+
+export async function getDayOverride(db: FitGainDB, date: string): Promise<WorkoutDayType | null> {
+  return (await overridesBetween(db, date, date)).get(date) ?? null;
 }
 
 export async function effectivePlan(db: FitGainDB, date: string): Promise<WorkoutPlanDay | undefined> {
@@ -57,9 +77,12 @@ export async function effectivePlan(db: FitGainDB, date: string): Promise<Workou
 export async function setDayPlan(db: FitGainDB, date: string, type: WorkoutDayType | null) {
   const s = await db.workoutSessions.where("date").equals(date).filter((x) => x.status !== "abandoned").first();
   if (s) throw new Error(s.status === "completed" ? "This day is already logged as done." : "Finish or cancel the workout in progress first.");
-  const weekly = (await db.workoutPlan.toArray()).find((p) => p.weekday === weekday(date));
-  if (type === null || weekly?.type === type) await db.meta.delete(key(date));
-  else await db.meta.put({ key: key(date), value: { type, at: Date.now() } });
+  await db.transaction(async () => {
+    // compare with the day type without your own change (weekly plan, adjusted by an active mode)
+    await db.meta.delete(key(date));
+    const base = (await effectivePlan(db, date))?.type;
+    if (type !== null && base !== type) await db.meta.put({ key: key(date), value: { type, at: Date.now() } });
+  });
 }
 
 export interface ScheduleDay {

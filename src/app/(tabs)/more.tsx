@@ -18,6 +18,11 @@ export default function More() {
       <Group title="Assistant">
         <ListItem icon="sparkles" iconColor={c.accent} title="Ask FitGain" subtitle="Questions, quick changes, and history of changes" onPress={() => router.push("/ask")} />
       </Group>
+      <Group title="Planning">
+        <ListItem icon="sparkles-outline" iconColor={c.accent} title="Plan next week" subtitle="Draft meals, workouts, prep, grocery cost; approve changes" onPress={() => router.push("/weekly-planner")} />
+        <ListItem icon="airplane-outline" iconColor={c.accent} title="Travel, busy & recovery modes" onPress={() => router.push("/modes")} />
+        <ListItem icon="time-outline" iconColor={c.accent} title="Meal prep calendar" onPress={() => router.push("/meal-prep")} />
+      </Group>
       <Group title="Food">
         <ListItem icon="star" iconColor={c.carbs} title="Meal presets & favourites" onPress={() => router.push("/presets")} />
         <ListItem icon="cart" iconColor={c.carbs} title="Grocery planner" onPress={() => router.push("/grocery")} />

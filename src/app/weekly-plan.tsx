@@ -78,7 +78,10 @@ export default function WeeklyPlan() {
             : "All prices are ones you entered."}
           {cost.unpriced.length > 0 ? ` No price yet for: ${cost.unpriced.map((u) => u.name).join(", ")}. These are left out, so the real total is a bit higher.` : ""}
         </T>
-        <Button kind="secondary" icon="cart-outline" title="Open this week's grocery list" onPress={() => router.push("/grocery")} />
+        <Row gap={8}>
+          <Button small kind="secondary" icon="cart-outline" title="Grocery list" style={{ flex: 1 }} onPress={() => router.push("/grocery")} />
+          <Button small kind="secondary" icon="sparkles-outline" title="Plan next week" style={{ flex: 1 }} onPress={() => router.push("/weekly-planner")} />
+        </Row>
       </Card>
 
       <Card style={{ gap: 8 }}>

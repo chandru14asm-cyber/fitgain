@@ -79,6 +79,7 @@ export default function RecipeDetail() {
           }} />
         </Card>
       )}
+      <Button icon="flame-outline" title="Cooking mode" onPress={() => router.push({ pathname: "/cook/[id]", params: { id: r.id } })} />
       <Button kind="ghost" icon="create-outline" title={r.custom ? "Edit recipe" : "Edit ingredients / yield"} onPress={() => router.push({ pathname: "/recipe-builder", params: { id: r.id } })} />
     </Screen>
   );
