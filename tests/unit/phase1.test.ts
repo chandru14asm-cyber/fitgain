@@ -99,7 +99,8 @@ describe("home equipment", () => {
 
     const ex = await db.exercises.toArray();
     const gear = await db.equipment.toArray();
-    expect(eligibility(ex, gear).blocked).toEqual([]);
+    // the original library is fully doable at home; FitGain 2.0 added exercises for other gear (bands, barbell, pull-up bar...) that are rightly blocked
+    expect(eligibility(ex, gear).blocked.filter((b) => b.missing.some((m) => m.type === "dumbbell" || m.type === "bodyweight"))).toEqual([]);
     const plan = await db.workoutPlan.toArray();
     const noDb = gear.map((g) => (g.type === "dumbbell" ? { ...g, active: false } : g));
     const gaps = planGaps(plan, ex, noDb);
