@@ -3,7 +3,7 @@ import type {
   Exercise, WorkoutPlanDay, WorkoutSession, SetLog, WeightRecord, BodyMeasurement,
   ProgressPhoto, WaterLog, SleepLog, InventoryItem, PriceEntry, Purchase, GroceryCheck,
   Reminder, Recommendation, WeeklyReportRecord, NotificationEntry, AchievementRecord,
-  MealPreset, Equipment, AssistantEntry, LifeMode, PlanVersion,
+  MealPreset, Equipment, AssistantEntry, LifeMode, PlanVersion, ExerciseAsset,
 } from "./types";
 import type { CorrectionRecord, Goal, JournalEntry } from "./types3";
 
@@ -84,6 +84,8 @@ export const SCHEMA: Record<string, TableDef> = {
   journal: { pk: "id", cols: [c("date"), c("createdAt", "INTEGER")], indexes: [{ cols: ["date"] }] },
   goals: { pk: "id", cols: [c("status"), c("category")], indexes: [{ cols: ["status"] }] },
   corrections: { pk: "id", cols: [c("createdAt", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
+  // v6: exercise library favourites and offline downloads
+  exerciseAssets: { pk: "id", cols: [c("favourite", "INTEGER"), c("downloaded", "INTEGER")] },
 };
 
 export const ALL_TABLES = [
@@ -92,7 +94,7 @@ export const ALL_TABLES = [
   "measurements", "photos", "water", "sleep", "inventory", "prices", "purchases",
   "groceryChecks", "reminders", "recommendations", "weeklyReports", "meta",
   "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions",
-  "journal", "goals", "corrections",
+  "journal", "goals", "corrections", "exerciseAssets",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -148,6 +150,13 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 5,
     up: async (d) => {
       for (const name of ["journal", "goals", "corrections"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
+    },
+  },
+  {
+    // Exercise library favourites + offline downloads. Additive only (version 5 belongs to the journal/goals work).
+    version: 6,
+    up: async (d) => {
+      for (const name of ["exerciseAssets"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
     },
   },
 ];
@@ -357,6 +366,7 @@ export class FitGainDB {
   journal: Table<JournalEntry>;
   goals: Table<Goal>;
   corrections: Table<CorrectionRecord>;
+  exerciseAssets: Table<ExerciseAsset>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -379,6 +389,7 @@ export class FitGainDB {
     this.mealPresets = t("mealPresets"); this.equipment = t("equipment"); this.assistantLog = t("assistantLog");
     this.modes = t("modes"); this.planVersions = t("planVersions");
     this.journal = t("journal"); this.goals = t("goals"); this.corrections = t("corrections");
+    this.exerciseAssets = t("exerciseAssets");
   }
 
   table(name: TableName): Table<unknown, unknown> {

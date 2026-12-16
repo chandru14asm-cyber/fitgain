@@ -21,10 +21,10 @@ describe("migration v5", () => {
     for (const m of MIGRATIONS.filter((x) => x.version <= 4)) await m.up(d);
     await d.exec("PRAGMA user_version = 4");
     await d.run(`INSERT INTO "weights" ("pk", data) VALUES ('w1', '{"id":"w1","date":"2026-12-01","time":"07:00","kg":60,"note":""}')`);
-    expect(await migrate(d)).toBe(5);
+    expect(await migrate(d)).toBe(MIGRATIONS[MIGRATIONS.length - 1].version);
     expect((await d.all<{ n: number }>(`SELECT COUNT(*) AS n FROM "weights"`))[0].n).toBe(1);
     for (const t of ["journal", "goals", "corrections"]) expect(await d.all(`SELECT COUNT(*) AS n FROM "${t}"`)).toHaveLength(1);
-    expect(await migrate(d)).toBe(5);
+    expect(await migrate(d)).toBe(MIGRATIONS[MIGRATIONS.length - 1].version);
   });
 });
 

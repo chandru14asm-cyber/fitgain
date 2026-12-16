@@ -271,6 +271,9 @@ function App() {
           <Stack.Screen name="health" options={{ title: Platform.OS === "ios" ? "Apple Health" : "Health Connect" }} />
           <Stack.Screen name="workout-session" options={{ presentation: "fullScreenModal", headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="exercise/[id]" options={{ title: "Exercise" }} />
+          <Stack.Screen name="exercise-library" options={{ title: "Exercise library" }} />
+          <Stack.Screen name="lib-exercise/[id]" options={{ title: "Exercise" }} />
+          <Stack.Screen name="health-report" options={{ title: "Health report" }} />
           <Stack.Screen name="workout-plan" options={{ presentation: "formSheet", sheetAllowedDetents: [0.7, 0.95], sheetGrabberVisible: true, headerShown: false }} />
         </Stack>
       )}

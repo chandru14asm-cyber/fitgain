@@ -17,6 +17,7 @@ const ROW_SCHEMAS: Partial<Record<string, z.ZodType>> = {
   mealPresets: T.MealPreset, equipment: T.Equipment, assistantLog: T.AssistantEntry,
   modes: T.LifeMode, planVersions: T.PlanVersion,
   journal: T3.JournalEntry, goals: T3.Goal, corrections: T3.CorrectionRecord,
+  exerciseAssets: T.ExerciseAsset,
 };
 
 export const BACKUP_FORMAT = "fitgain-backup";

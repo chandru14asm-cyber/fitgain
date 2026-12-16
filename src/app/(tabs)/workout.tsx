@@ -336,6 +336,7 @@ function Library() {
     <>
       <Group>
         <ListItem icon="barbell-outline" title="Home equipment" subtitle="What you own and which exercises it allows" onPress={() => router.push("/equipment")} />
+        <ListItem icon="library-outline" title="Exercise library" subtitle="Search, favourites, save offline" onPress={() => router.push("/exercise-library")} />
       </Group>
       {groups.map(([k, l]) => {
         const list = ex.filter((e) => e.kind === k);
@@ -347,7 +348,7 @@ function Library() {
           </Group>
         );
       })}
-      <Note icon="information-circle-outline">FitGain includes written step-by-step instructions only. No third-party images or videos are bundled, to avoid licensing issues.</Note>
+      <Note icon="information-circle-outline">FitGain includes written step-by-step instructions and simple original diagrams. No third-party images or videos are bundled, to avoid licensing issues.</Note>
     </>
   );
 }

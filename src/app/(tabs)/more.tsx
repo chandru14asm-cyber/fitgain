@@ -48,6 +48,7 @@ export default function More() {
       <Group title="Insights">
         <ListItem icon="bulb" iconColor={c.warn} title="Smart recommendations" onPress={() => router.push("/insights")} />
         <ListItem icon="document-text" iconColor={c.warn} title="Weekly reports" onPress={() => router.push("/reports")} />
+        <ListItem icon="medkit-outline" iconColor={c.warn} title="Health report (PDF)" subtitle="For a doctor or dietitian" onPress={() => router.push("/health-report")} />
       </Group>
       <Group title="Settings">
         <ListItem icon="notifications" iconColor={c.danger} title="Notification centre" subtitle="History, upcoming reminders, achievements" onPress={() => router.push("/notifications")} />
