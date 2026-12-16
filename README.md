@@ -321,3 +321,19 @@ Not done or not verified:
 - Timer notifications of a profile are cancelled when switching away and are not restored when switching back.
 
 Install over the old version (Android): open the new APK and choose Update. Don't uninstall first: uninstalling deletes the app's data on the phone unless you have a backup (More → Backup).
+
+## Visual workout trainer (version 2.3.0, build 23)
+
+Rollback: the 2.2.0 code is commit 5860285 on main.
+
+What's in it:
+- **Exercise library** (Workout tab → Exercise library): 74 exercises in 11 categories (bodyweight 21, dumbbell 11, barbell 5, gym machine 5, resistance band 7, kettlebell 4, cardio 5, mobility 4, warm-up 4, cool-down 2, stretching 6). Filter by muscle group, equipment, difficulty, place and goal. "For you" shows only exercises that suit your equipment, training place, level, limitations and dislikes (`src/core/media/select.ts`).
+- **Demonstrations** (`src/ui/media/`): FitGain's own original animated diagrams (side view) with loop, play/pause, 0.5x to 1.5x speed, seeking, start, movement and end phases, and separate correct-form and common-mistake animations. These are diagrams, not filmed videos, and the app labels them that way. A native video player (expo-video: loop, speed, seek, mute, full screen, picture-in-picture) plays filmed clips once licensed ones are added.
+- **Muscle maps**: front and back. Main muscles are green, secondary orange, the rest grey.
+- **Active workout**: a follow-along panel shows the current demo, set x of y, target and actual reps, weight, last time, rest and the next exercise. It has one-tap logging, and the next exercise's demo appears on its own. Autoplay can be turned off.
+- **Voice guidance** (off by default): uses the phone's own text-to-speech in English or Tamil. It speaks the exercise name, instructions, a 3-2-1 countdown, tempo, rest countdown, next exercise and completion. Voice mute is separate from video sound. Tamil needs a Tamil voice installed on the phone.
+- **Downloads and import** (Workout tab → Download manager): you can import a licensed-clip manifest (file or URL; HTTPS only; licence required; you confirm your rights). You can download clips for one exercise, a workout day, the whole week or a category. The manager shows progress, lets you cancel, choose quality and limit downloads to Wi-Fi, and shows storage used, delete and offline status. New clips can be added without an app update.
+
+Missing assets (honest status): **no filmed videos exist yet.** All 350 clip slots are empty: 74 exercises × (front, side and rear demo, plus correct-form and common-mistake clips). Front and rear views are missing completely, because the built-in animations are side view only. Download manager → Missing videos lists them all. Adaptive streaming works only for .m3u8 clips added through a manifest. No server is set up.
+
+Not verified: nothing was tested on a real phone. Video playback, picture-in-picture, background behaviour, the text-to-speech voices (especially Tamil) and downloads on real networks still need a phone test. Screens and logic were checked in tests (376) and a browser preview. iOS needs a new Codemagic build, and expo-video, PiP and the audio background mode have not been built for iOS yet.
