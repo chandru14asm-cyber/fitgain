@@ -9,6 +9,7 @@ import { ensureToday } from "@/core/mealLog";
 import { ensureLastWeekReport } from "@/core/autoReport";
 import { setTimeZone } from "@/core/time";
 import { folderFor, setUserFolders } from "@/core/userFolders";
+import { migrateOwnerPersonalization } from "@/core/personal/ownerMigration";
 
 const io: SessionIO = { open: (f) => openExpoDriver(f), remove: (f) => deleteExpoDatabase(f) };
 
@@ -29,6 +30,7 @@ async function prepare(db: FitGainDB, user: UserRecord) {
   setUserFolders(user);
   const p = await db.profile.get("me");
   if (p?.timezone) setTimeZone(p.timezone);
+  await migrateOwnerPersonalization(db).catch((e) => console.warn("owner goals", e));
   await ensureToday(db);
   await ensureLastWeekReport(db).catch((e) => console.warn("weekly report", e));
 }
