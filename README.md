@@ -253,3 +253,17 @@ IDs: iOS bundle `com.fitgain.app`, Android package `com.fitgain.app`, App Group 
 - **Health report** (`healthReport.ts`, screen `health-report`, link in More > Insights): choose a period (30 days to 1 year or custom) and sections, preview, then create a PDF on the phone. Name, age/sex and written notes are off by default. Sections are labelled Measured, Estimated, User-reported or Calculated; missing records are listed. No diagnosis or prediction. Journal entries can be passed in through `ExtraSection` once the journal exists.
 - Migration v6 adds the `exerciseAssets` table (favourites and download state). Version 5 is reserved for the journal/goals work.
 - Not verified on a device: SVG rendering via react-native-svg, file writes via expo-file-system, and sharing the PDF. The logic is covered by `tests/unit/phase4.test.ts`.
+
+## Advanced upgrade, Phase 6: verification status (2026-12-16)
+
+What was run here: 138 unit/integration tests on real SQLite (node:sqlite), strict TypeScript, a web-export walk-through of 40 screens in Chromium (no page errors), and Android release builds (all-ABI and 64-bit-only, both signed and verified). New in Phase 6: `tests/unit/phase6-integration.test.ts` upgrades a database from the very first release (v1) to the latest version and checks that every record is kept, round-trips a backup containing data from every phase, and times a year of daily logs.
+
+| Status | Features |
+|---|---|
+| Implemented and tested (logic, on SQLite) | Grocery cost, Ask FitGain (parse, confirm, undo), meal presets, equipment, weekly planner, prep calendar, modes, cooking maths/timers, journal, goals, body map maths, plan history, data correction, exercise library data, health report content, form-assistant rep logic, migrations v1→v6, backup/restore |
+| Implemented, awaiting physical-device testing | Notifications and action buttons, Live Activities (iOS 16.2+), camera form assistant (pose detection), voice read-aloud, keep-awake, PDF sharing, Face ID lock, Apple Health / Health Connect, Home Screen widgets |
+| Partially implemented | Ask FitGain is rule-based (no optional external AI provider connected); exercise library uses original diagrams, no videos |
+| Not implemented | Barcode scanner (removed from scope by the owner) |
+| Not possible here | iOS native build verification: needs a Codemagic run (no Mac in this environment) |
+
+Smaller Android APK: `-PreactNativeArchitectures=arm64-v8a` builds only for 64-bit phones (almost every phone since 2017), about 79 MB instead of 171 MB.
