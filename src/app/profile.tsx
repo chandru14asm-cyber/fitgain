@@ -1,6 +1,9 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { getDB } from "@/core/db";
+import { useLive } from "@/state/live";
+import { loadGoalFocus } from "@/core/personal/goalFocus";
 import { bmi, bmiCategory, estimateMaintenance } from "@/core/analytics";
 import { setTimeZone } from "@/core/time";
 import { Profile, type ActivityLevel } from "@/core/types";
@@ -13,6 +16,7 @@ const ACT: [ActivityLevel, string][] = [["sedentary", "Sedentary"], ["light", "L
 
 export default function ProfileScreen() {
   const p = useProfile();
+  const focus = useLive((db) => loadGoalFocus(db), []);
   const [v, setV] = useState<Profile | null>(null);
   const [raw, setRaw] = useState<Record<string, string>>({});
   useEffect(() => { if (p && !v) setV(p); }, [p, v]);
@@ -40,6 +44,7 @@ export default function ProfileScreen() {
   const est = estimateMaintenance(v, v.startWeightKg);
   return (
     <Screen>
+      <Button kind="secondary" icon="color-wand-outline" title="Goals, food, workouts and schedule: Personalization" onPress={() => router.push("/personalization")} />
       <Card style={{ gap: 12 }}>
         <Input label="Name" value={v.name} onChangeText={(name) => setV({ ...v, name })} />
         <T v="sub" c="text2" style={{ fontWeight: "600" }}>Gender</T>
@@ -48,13 +53,17 @@ export default function ProfileScreen() {
           {numField("age", "Age")}
           {numField("heightCm", "Height", "cm")}
           {numField("startWeightKg", "Starting weight", "kg")}
-          {numField("dumbbellKg", "Dumbbell (each)", "kg")}
+          {v.dumbbellKg > 0 && numField("dumbbellKg", "Dumbbell (each)", "kg")}
         </Row>
         <T v="sub" c="text2" style={{ fontWeight: "600" }}>Activity level</T>
         <Row gap={6} wrap>{ACT.map(([k, l]) => <Chip key={k} label={l} on={v.activityLevel === k} onPress={() => setV({ ...v, activityLevel: v.activityLevel === k ? null : k })} />)}</Row>
         <DateField label="Start date" value={v.startDate} onChange={(startDate) => setV({ ...v, startDate })} />
-        <T v="sub" c="text2" style={{ fontWeight: "600" }}>Target weights</T>
-        <Row gap={8}>{tw("initial", "Initial")}{tw("intermediate", "Middle")}{tw("longTerm", "Long-term")}</Row>
+        {focus?.weight ? (
+          <>
+            <T v="sub" c="text2" style={{ fontWeight: "600" }}>Target weights</T>
+            <Row gap={8}>{tw("initial", "Initial")}{tw("intermediate", "Middle")}{tw("longTerm", "Long-term")}</Row>
+          </>
+        ) : null}
         <Input label="Primary goal" value={v.primaryGoal} onChangeText={(primaryGoal) => setV({ ...v, primaryGoal })} />
         <Input label="Secondary goal" value={v.secondaryGoal} onChangeText={(secondaryGoal) => setV({ ...v, secondaryGoal })} />
         <Input label="Body type" value={v.bodyType} onChangeText={(bodyType) => setV({ ...v, bodyType })} />

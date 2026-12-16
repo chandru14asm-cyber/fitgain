@@ -37,7 +37,7 @@ export function StepWelcome() {
 }
 
 /* Step 2 */
-export function StepPersonal() {
+export function StepPersonal({ settings }: { settings?: boolean } = {}) {
   const { d, set, L } = useWiz();
   const age = draftAge(d);
   const ftIn = d.heightCm ? cmToFtIn(d.heightCm) : { ft: 0, inch: 0 };
@@ -63,9 +63,11 @@ export function StepPersonal() {
             <View style={{ flex: 1 }}><NumField label={L("Inches", "அங்குலம்")} decimals={false} value={d.heightCm ? ftIn.inch : null} onChange={(inch) => set({ heightCm: r1(ftInToCm(ftIn.ft, inch ?? 0)) })} /></View>
           </Row>
         )}
-        <NumField label={L("Current weight", "தற்போதைய எடை")} suffix={d.units.weight}
-          value={d.weightKg === null ? null : d.units.weight === "kg" ? d.weightKg : r1(kgToLb(d.weightKg))}
-          onChange={(v) => set({ weightKg: v === null ? null : d.units.weight === "kg" ? v : r1(lbToKg(v)) })} />
+        {settings ? <T v="caption" c="text2">{L("To record a new weight, use Log weight. Your history is kept.", "புதிய எடையைப் பதிவிட 'எடை பதிவு' பயன்படுத்துங்கள். வரலாறு பாதுகாக்கப்படும்.")}</T> : (
+          <NumField label={L("Current weight", "தற்போதைய எடை")} suffix={d.units.weight}
+            value={d.weightKg === null ? null : d.units.weight === "kg" ? d.weightKg : r1(kgToLb(d.weightKg))}
+            onChange={(v) => set({ weightKg: v === null ? null : d.units.weight === "kg" ? v : r1(lbToKg(v)) })} />
+        )}
       </Ask>
       <Ask title={L("Which formula for the energy estimate?", "ஆற்றல் மதிப்பீட்டுக்கு எந்த சூத்திரம்?")} why={L("Resting energy formulas differ by sex. This is used only for that estimate. 'Prefer not to say' uses the average of both.", "ஓய்வு ஆற்றல் சூத்திரங்கள் பாலினத்தால் வேறுபடும். மதிப்பீட்டுக்கு மட்டும் பயன்படும். 'சொல்ல விரும்பவில்லை' இரண்டின் சராசரியைப் பயன்படுத்தும்.")}>
         <Opt radio label={L("Male", "ஆண்")} on={d.sex === "male"} onPress={() => set({ sex: "male" })} />
@@ -94,7 +96,7 @@ const EXP_LABEL: Record<string, [string, string, string]> = {
   intermediate: ["Intermediate", "இடைநிலை", "1–3 years of fairly regular training"],
   advanced: ["Advanced", "மேம்பட்ட", "More than 3 years of structured training"],
 };
-export function StepCondition() {
+export function StepCondition({ settings }: { settings?: boolean } = {}) {
   const { d, set, L } = useWiz();
   return (
     <>
@@ -110,12 +112,12 @@ export function StepCondition() {
         <Input label={L("Your daily life in a few words (optional)", "உங்கள் தினசரி வாழ்க்கை (விருப்பம்)")} value={d.lifestyleText} maxLength={200} onChangeText={(lifestyleText) => set({ lifestyleText })} />
         <Input label={L("Physical limitations (optional, one per line)", "உடல் வரம்புகள் (விருப்பம், ஒரு வரிக்கு ஒன்று)")} multiline value={d.limitations.join("\n")} onChangeText={(t) => set({ limitations: t.split("\n").slice(0, 10) })} />
       </Ask>
-      <Ask title={L("Body measurements (optional)", "உடல் அளவுகள் (விருப்பம்)")} why={L("Tape measurements can show progress that the scale doesn't. Skip them if you prefer.", "முள் காட்டாத முன்னேற்றத்தை அளவுகள் காட்டலாம். விருப்பமில்லையெனில் தவிர்க்கலாம்.")}>
+      {!settings && <Ask title={L("Body measurements (optional)", "உடல் அளவுகள் (விருப்பம்)")} why={L("Tape measurements can show progress that the scale doesn't. Skip them if you prefer.", "முள் காட்டாத முன்னேற்றத்தை அளவுகள் காட்டலாம். விருப்பமில்லையெனில் தவிர்க்கலாம்.")}>
         <Row gap={12}>
           <View style={{ flex: 1 }}><NumField label={L("Waist", "இடுப்பு")} suffix="cm" value={d.waistCm} onChange={(waistCm) => set({ waistCm })} /></View>
           <View style={{ flex: 1 }}><NumField label={L("Chest", "மார்பு")} suffix="cm" value={d.chestCm} onChange={(chestCm) => set({ chestCm })} /></View>
         </Row>
-      </Ask>
+      </Ask>}
     </>
   );
 }
@@ -133,7 +135,7 @@ export function StepGoals() {
 }
 
 /* Step 6 */
-export function StepWorkout() {
+export function StepWorkout({ settings }: { settings?: boolean } = {}) {
   const { d, set, L } = useWiz();
   const LOC: Record<string, [string, string]> = { home: ["Home", "வீடு"], gym: ["Gym", "ஜிம்"], outdoors: ["Outdoors", "வெளியிடம்"], mixed: ["Mixed", "கலப்பு"] };
   const STY: Record<string, [string, string]> = {
@@ -153,7 +155,7 @@ export function StepWorkout() {
       <Ask title={L("Where do you work out?", "எங்கே பயிற்சி செய்கிறீர்கள்?")}>
         {LOCATIONS.map((k) => <Opt key={k} radio label={L(LOC[k][0], LOC[k][1])} on={d.location === k} onPress={() => set({ location: k })} />)}
       </Ask>
-      <Ask title={L("Equipment you have", "உங்களிடம் உள்ள உபகரணம்")} why={L("Exercises are chosen only from what you can actually do. Enter real weights.", "நீங்கள் உண்மையில் செய்யக்கூடியவற்றிலிருந்து மட்டுமே பயிற்சிகள் தேர்வாகும். உண்மையான எடையை உள்ளிடுங்கள்.")}>
+      {!settings && <Ask title={L("Equipment you have", "உங்களிடம் உள்ள உபகரணம்")} why={L("Exercises are chosen only from what you can actually do. Enter real weights.", "நீங்கள் உண்மையில் செய்யக்கூடியவற்றிலிருந்து மட்டுமே பயிற்சிகள் தேர்வாகும். உண்மையான எடையை உள்ளிடுங்கள்.")}>
         {EQUIPMENT_CHOICES.map((k) => {
           const info = EQUIPMENT_CHOICE_INFO[k];
           const e = eq(k);
@@ -170,7 +172,7 @@ export function StepWorkout() {
             </View>
           );
         })}
-      </Ask>
+      </Ask>}
       <Ask title={L("When can you train?", "எப்போது பயிற்சி செய்யலாம்?")}>
         <DayPicker value={d.workoutDays} onChange={(workoutDays) => set({ workoutDays })} L={L} />
         <T v="caption" c="text2">{L("Pick the days you could train. FitGain won't use more than you choose, and keeps the rest as rest days.", "பயிற்சி செய்யக்கூடிய நாட்களைத் தேர்ந்தெடுங்கள். நீங்கள் தேர்ந்ததற்கு மேல் பயன்படுத்தாது; மற்றவை ஓய்வு நாட்கள்.")}</T>

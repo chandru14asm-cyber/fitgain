@@ -32,6 +32,16 @@ export function StepDiet() {
         <Input label={L("Favourite foods (optional, comma separated)", "பிடித்த உணவுகள் (விருப்பம்)")} value={d.likedText} maxLength={300} onChangeText={(likedText) => set({ likedText })} />
         <Input label={L("Foods you dislike (optional)", "பிடிக்காத உணவுகள் (விருப்பம்)")} value={d.dislikedText} maxLength={300} onChangeText={(dislikedText) => set({ dislikedText })} />
       </Ask>
+      <AskMeals />
+    </>
+  );
+}
+
+/** Meals, cooking time and budget. Also used on its own in Personalization. */
+export function AskMeals() {
+  const { d, set, L } = useWiz();
+  return (
+    <>
       <Ask title={L("Meals, cooking and budget", "உணவு வேளைகள், சமையல், பட்ஜெட்")}>
         <Stepper label={L("Meals per day", "ஒரு நாளில் உணவு வேளைகள்")} value={d.mealsPerDay ?? 3} min={1} max={8} onChange={(mealsPerDay) => set({ mealsPerDay })} />
         <T v="sub" c="text2" style={{ fontWeight: "600" }}>{L("Cuisine", "உணவு பாணி")}</T>

@@ -286,6 +286,9 @@ function App() {
           <Stack.Screen name="notification-settings" options={{ title: "Notification settings" }} />
           <Stack.Screen name="settings" options={{ title: "Settings" }} />
           <Stack.Screen name="profile" options={{ title: "Profile" }} />
+          <Stack.Screen name="personalization" options={{ title: "Personalization" }} />
+          <Stack.Screen name="personalization-edit" options={{ title: "Personalization" }} />
+          <Stack.Screen name="fitness-goals" options={{ title: "Fitness goals" }} />
           <Stack.Screen name="targets" options={{ title: "Nutrition targets" }} />
           <Stack.Screen name="backup" options={{ title: "Backup & restore" }} />
           <Stack.Screen name="privacy" options={{ title: "Privacy & security" }} />
