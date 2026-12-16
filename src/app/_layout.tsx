@@ -299,6 +299,7 @@ function App() {
           <Stack.Screen name="exercise/[id]" options={{ title: "Exercise" }} />
           <Stack.Screen name="exercise-library" options={{ title: "Exercise library" }} />
           <Stack.Screen name="lib-exercise/[id]" options={{ title: "Exercise" }} />
+          <Stack.Screen name="exercise-demo/[id]" options={{ title: "Demonstration" }} />
           <Stack.Screen name="health-report" options={{ title: "Health report" }} />
           <Stack.Screen name="dashboard-edit" options={{ title: "Customize dashboard" }} />
           <Stack.Screen name="journey" options={{ title: "Fitness journey" }} />

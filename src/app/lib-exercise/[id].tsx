@@ -8,7 +8,8 @@ import { assetIO } from "@/services/libraryFiles";
 import { useLive } from "@/state/live";
 import { run } from "@/state/ui";
 import { Badge, Button, Card, Group, ListItem, Note, Row, Screen, T } from "@/ui/kit";
-import { PoseFigure } from "@/ui/library/PoseFigure";
+import { DemoPlayer } from "@/ui/media/DemoPlayer";
+import { breathingOf, tempoOf } from "@/core/library/meta";
 
 export default function LibExercise() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,7 +27,8 @@ export default function LibExercise() {
           <Badge label={CATEGORY_LABEL[ex.category]} /><Badge label={ex.difficulty} tone="muted" />
           {d.a?.downloaded && <Badge label={`Offline · ${formatBytes(d.a.sizeBytes)}`} />}
         </Row>
-        <PoseFigure poses={ex.poses} prop={ex.prop} name={ex.name} />
+        <DemoPlayer exercise={ex} />
+        <Button small kind="secondary" icon="expand-outline" title="Full demonstration screen" onPress={() => router.push({ pathname: "/exercise-demo/[id]", params: { id: ex.id } })} />
         <Row gap={8}>
           <View style={{ flex: 1 }}><Button small kind={d.a?.favourite ? "primary" : "secondary"} icon={d.a?.favourite ? "heart" : "heart-outline"} title={d.a?.favourite ? "Favourite" : "Add favourite"} onPress={() => run(() => toggleFavourite(getDB(), ex.id))} /></View>
           <View style={{ flex: 1 }}>{d.a?.downloaded
@@ -44,13 +46,30 @@ export default function LibExercise() {
       {missing.length > 0 && (
         <Note tone="warn" icon="alert-circle-outline">You don't have {missing.map((t) => EQUIPMENT_LABEL[t].toLowerCase()).join(", ")} in your equipment list.{alts.length ? ` Try instead: ${alts.map((a) => a.name).join(", ")}.` : ""}</Note>
       )}
+      <Group title="Position, tempo and breathing">
+        <ListItem icon="flag-outline" title="Starting position" subtitle={ex.steps[0]} />
+        <ListItem icon="checkmark-circle-outline" title="Ending position" subtitle={ex.steps[ex.steps.length - 1]} />
+        <ListItem icon="speedometer-outline" title="Tempo" subtitle={tempoOf(ex)} />
+        <ListItem icon="cloud-outline" title="Breathing" subtitle={breathingOf(ex)} />
+      </Group>
       <Group title="How to do it">{ex.steps.map((s, i) => <ListItem key={i} title={`${i + 1}. ${s}`} />)}</Group>
+      {ex.correctForm && ex.correctForm.length > 0 && (
+        <Group title="Correct form">{ex.correctForm.map((s, i) => <ListItem key={i} icon="checkmark-circle-outline" iconColor="#059669" title={s} />)}</Group>
+      )}
+      <Card style={{ gap: 8 }}>
+        <T v="headline">Correct form and common mistake</T>
+        <T v="sub" c="text2">Two separate demonstrations, so you can compare.</T>
+        <DemoPlayer exercise={ex} kind="correct" compact hideAngles />
+        <DemoPlayer exercise={ex} kind="mistake" compact hideAngles />
+      </Card>
       <Group title="Common mistakes">{ex.mistakes.map((s, i) => <ListItem key={i} icon="close-circle-outline" iconColor="#D97706" title={s} />)}</Group>
       <Group title="Make it easier or harder">
         <ListItem icon="arrow-down-circle-outline" title="Easier" subtitle={ex.beginnerAlt} />
         <ListItem icon="arrow-up-circle-outline" title="Harder" subtitle={ex.advancedVar} />
       </Group>
       <Note tone="warn" icon="warning-outline">{ex.safety}</Note>
+      <Button kind="secondary" icon="body-outline" title="Muscles worked (front and back)" onPress={() => router.push(`/muscles/${ex.id}` as never)} />
+      <Note icon="information-circle-outline">Demonstration source: {d.a?.downloaded ? "saved copy of the " : ""}original FitGain animated diagram (side view). No filmed video is bundled. Educational guidance only, not medical or rehabilitation advice.</Note>
       {ex.planId && <Button kind="secondary" icon="barbell-outline" title="Open in my workout plan" onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: ex.planId! } })} />}
     </Screen>
   );
