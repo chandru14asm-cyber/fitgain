@@ -14,6 +14,7 @@ export default function More() {
     <Screen title={t("more")}>
       <Group>
         <ListItem icon="person-circle" title={profile?.name || "Profile"} subtitle={profile ? `${profile.heightCm} cm · start ${profile.startWeightKg} kg · goal ${profile.targetWeights.longTerm} kg` : undefined} onPress={() => router.push("/profile")} />
+        <ListItem icon="people-outline" title="Profiles" subtitle="Switch, add or delete profiles on this phone" onPress={() => router.push("/profiles")} />
       </Group>
       <Group title="Assistant">
         <ListItem icon="sparkles" iconColor={c.accent} title="Ask FitGain" subtitle="Questions, quick changes, and history of changes" onPress={() => router.push("/ask")} />

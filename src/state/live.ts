@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DependencyList } from "react";
-import { getDB, type FitGainDB } from "@/core/db";
+import { getDB, hasDB, type FitGainDB } from "@/core/db";
 
 /**
  * Live query: runs `fn` now and again whenever any table changes, so every
@@ -12,6 +12,8 @@ export function useLive<T>(fn: (db: FitGainDB) => Promise<T>, deps: DependencyLi
   useEffect(() => {
     let alive = true;
     let seq = 0;
+    // no profile open (welcome screen, or mid-switch): nothing to read
+    if (!hasDB()) return () => { alive = false; };
     const db = getDB();
     const runQ = () => {
       const my = ++seq;

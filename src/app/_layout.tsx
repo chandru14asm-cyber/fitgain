@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
-import { bootstrap } from "@/services/bootstrap";
+import { bootstrapSession, useSession } from "@/services/bootstrap";
+import { Welcome } from "@/ui/Welcome";
 import { handleResponse, Notifications, permissionStatus, registerBackgroundActions, requestPermission, setupNotificationInfra, syncReminders } from "@/services/notifications";
 import { checkAchievements } from "@/core/achievements";
 import { addNotification } from "@/core/notifyHistory";
@@ -32,9 +33,9 @@ export default function RootLayout() {
   const [fatal, setFatal] = useState<string | null>(null);
 
   useEffect(() => {
-    bootstrap()
-      .then(async (db) => {
-        if (Platform.OS === "web") (globalThis as unknown as { __fitgain: unknown }).__fitgain = { db, ...(await import("@/core/mealLog")), ...(await import("@/core/workout")) };
+    bootstrapSession()
+      .then(async (s) => {
+        if (Platform.OS === "web") (globalThis as unknown as { __fitgain: unknown }).__fitgain = { db: s.db, ...(await import("@/core/mealLog")), ...(await import("@/core/workout")) };
         setReady(true);
       })
       .catch((e) => setFatal(e instanceof Error ? e.message : String(e)))
@@ -54,9 +55,23 @@ export default function RootLayout() {
   if (!ready) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <App />
+      <ActiveProfile />
     </GestureHandlerRootView>
   );
+}
+
+/**
+ * Every screen is keyed to the active profile, so switching profiles throws
+ * away all on-screen state of the previous person instead of reusing it.
+ */
+function ActiveProfile() {
+  const user = useSession((s) => s.user);
+  const epoch = useSession((s) => s.epoch);
+  const switching = useSession((s) => s.switching);
+  const scheme = useScheme();
+  if (switching) return <View style={{ flex: 1, backgroundColor: palette[scheme].bg }} />;
+  if (!user) return <Welcome />;
+  return <App key={`${user.id}:${epoch}`} />;
 }
 
 function App() {
@@ -221,6 +236,7 @@ function App() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
           <Stack.Screen name="meal/[id]" options={{ title: "Meal" }} />
           <Stack.Screen name="nuts-seeds" options={{ title: "Nuts and seeds" }} />
+          <Stack.Screen name="profiles" options={{ title: "Profiles" }} />
           <Stack.Screen name="add-food" options={{ presentation: "modal", title: "Add food" }} />
           <Stack.Screen name="replace" options={{ presentation: "modal", title: "Replace food" }} />
           <Stack.Screen name="meal-swap" options={{ presentation: "modal", title: "Swap meal" }} />

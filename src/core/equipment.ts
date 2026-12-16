@@ -16,10 +16,12 @@ export function defaultEquipment(now = Date.now()): Equipment[] {
 }
 
 /** Adds the starting equipment (two 5 kg dumbbells + bodyweight) once. Never overwrites your list. */
-export async function ensureEquipment(db: FitGainDB) {
+export async function ensureEquipment(db: FitGainDB, starter: "original" | "neutral" = "original") {
   if ((await db.meta.get("equipmentSeeded")) || (await db.equipment.count()) > 0) return;
+  const list = defaultEquipment();
   await db.transaction(async () => {
-    await db.equipment.bulkPut(defaultEquipment());
+    // a new user starts with bodyweight only; their own equipment comes from onboarding
+    await db.equipment.bulkPut(starter === "original" ? list : list.filter((e) => e.type === "bodyweight"));
     await db.meta.put({ key: "equipmentSeeded", value: true });
   });
 }

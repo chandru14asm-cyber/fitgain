@@ -14,5 +14,11 @@ export async function openExpoDriver(name = "fitgain.db"): Promise<SqlDriver & {
       return { changes: r.changes };
     },
     exec: (sql) => db.execAsync(sql),
+    close: () => db.closeAsync(),
   };
+}
+
+/** Deletes a database file from the app sandbox (used when a profile is deleted). */
+export async function deleteExpoDatabase(name: string) {
+  await SQLite.deleteDatabaseAsync(name);
 }

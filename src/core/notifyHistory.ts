@@ -43,7 +43,7 @@ export async function clearNotifications(db: FitGainDB, onlyRead = false) {
 /* Ledger: what FitGain asked the phone to show, and when             */
 /* ------------------------------------------------------------------ */
 export type LedgerEntry = Pick<PlannedNotif, "at" | "title" | "body" | "category" | "url">;
-const LEDGER = "notifLedger";
+export const LEDGER = "notifLedger";
 
 export async function getLedger(db: FitGainDB): Promise<Record<string, LedgerEntry>> {
   return ((await db.meta.get(LEDGER))?.value as Record<string, LedgerEntry> | undefined) ?? {};

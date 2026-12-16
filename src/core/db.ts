@@ -19,6 +19,8 @@ export interface SqlDriver {
   all<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
   run(sql: string, params?: unknown[]): Promise<{ changes: number }>;
   exec(sql: string): Promise<void>;
+  /** release the file (used when switching to another user's database) */
+  close?(): Promise<void>;
 }
 
 /** Thrown when a UNIQUE constraint rejects a write (e.g. a second log for the same planned meal). */
@@ -468,7 +470,9 @@ export function getDB(): FitGainDB {
   if (!_db) throw new Error("Database not opened yet");
   return _db;
 }
-export function setDB(db: FitGainDB) { _db = db; }
+export function setDB(db: FitGainDB | null) { _db = db; }
+/** true while a user's database is open */
+export const hasDB = () => _db !== null;
 
 export async function openFitGainDB(driver: SqlDriver): Promise<FitGainDB> {
   await driver.exec("PRAGMA journal_mode = WAL");

@@ -58,3 +58,8 @@ export const syncWorkoutActivity = (p: WorkoutActivityProps) => sync("workout", 
 export const endWorkoutActivity = () => end("workout");
 export const syncCookingActivity = (p: CookingActivityProps, recipeId: string) => sync("cooking", p, `/cook/${recipeId}`);
 export const endCookingActivity = () => end("cooking");
+
+/** Ends every FitGain Live Activity (used when switching profiles, so nothing of the previous person stays on the Lock Screen). */
+export async function endAllLiveActivities() {
+  await Promise.all([end("workout"), end("cooking")]);
+}

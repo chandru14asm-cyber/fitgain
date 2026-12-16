@@ -54,7 +54,10 @@ export async function exportBackup(db: FitGainDB, opts: { includePhotos: boolean
   return JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), tables });
 }
 
-export interface RestoreResult { tables: number; rows: number }
+export interface RestoreResult { tables: number; rows: number; fromOtherProfile: boolean }
+
+/** The owner stamp of a profile's database is never replaced by a restore or a reset. */
+const OWNER_KEY = "ownerUserId";
 
 /** Replaces ALL local data with the backup. Validates before touching anything. */
 export async function importBackup(db: FitGainDB, json: string, io?: PhotoIO): Promise<RestoreResult> {
@@ -96,21 +99,28 @@ export async function importBackup(db: FitGainDB, json: string, io?: PhotoIO): P
     });
   }
   let rows = 0;
+  const owner = await db.meta.get(OWNER_KEY);
+  const backupOwner = (tables.meta as { key: string; value: unknown }[] | undefined)?.find((m) => m.key === OWNER_KEY)?.value;
   await db.transaction("rw", ALL_TABLES.map((t) => db.table(t)), async () => {
     for (const t of ALL_TABLES) {
       if (t === "photos" && !tables.photos) continue; // keep existing photos if backup excluded them
       await db.table(t).clear();
-      const data = t === "photos" ? photos! : tables[t] ?? [];
+      const raw = t === "photos" ? photos! : tables[t] ?? [];
+      // the restored data belongs to the profile it is restored into
+      const data = t === "meta" ? (raw as { key: string }[]).filter((m) => m.key !== OWNER_KEY) : raw;
       if (data.length) await db.table(t).bulkAdd(data);
       rows += data.length;
     }
+    if (owner) await db.meta.put(owner);
   });
-  return { tables: Object.keys(tables).length, rows };
+  return { tables: Object.keys(tables).length, rows, fromOtherProfile: !!owner && backupOwner !== undefined && backupOwner !== owner.value };
 }
 
 export async function deleteAllData(db: FitGainDB) {
+  const owner = await db.meta.get(OWNER_KEY);
   await db.transaction("rw", ALL_TABLES.map((t) => db.table(t)), async () => {
     for (const t of ALL_TABLES) await db.table(t).clear();
+    if (owner) await db.meta.put(owner);
   });
 }
 

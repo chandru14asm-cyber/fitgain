@@ -35,6 +35,22 @@ export function defaultProfile(start = todayKey()): Profile {
   };
 }
 
+/**
+ * Profile for a brand-new user. The numbers are only there to satisfy the
+ * record's format: they are never shown, because onboarding asks for every one
+ * of them before the app opens (onboarded = false).
+ */
+export function neutralProfile(start = todayKey(), timezone = "Asia/Kolkata"): Profile {
+  return {
+    id: "me", name: "", gender: "other", age: null, activityLevel: null,
+    heightCm: 170, startWeightKg: 70, startDate: start, bodyType: "",
+    primaryGoal: "", secondaryGoal: "", targetWeights: { initial: 70, intermediate: 70, longTerm: 70 },
+    workoutLocation: "", equipment: "", dumbbellKg: 0, dietPreference: "", dietRules: [],
+    currency: "INR", timezone, onboarded: false,
+  };
+}
+
+/** Starter for the original user only (the person FitGain was first built for). */
 export function defaultTargets(from = "2000-01-01"): Targets {
   return {
     id: `t_${from}`,
@@ -113,8 +129,16 @@ export function buildFoodDatabase(): { foods: Food[]; recipes: ReturnType<typeof
   return { foods: [...BASE_FOODS, ...dishes], recipes };
 }
 
-/** Seeds an empty database. Safe to call on every start; does nothing once seeded. */
-export async function ensureSeeded(db: FitGainDB): Promise<boolean> {
+export type Starter = "original" | "neutral";
+
+/**
+ * Seeds an empty database. Safe to call on every start; does nothing once seeded.
+ * - "original": the first user's own starting values (existing installs, tests).
+ * - "neutral": a new user. Shared reference data (foods, recipes, exercises) is
+ *   added, but no personal values: the profile waits for onboarding, and
+ *   equipment starts as bodyweight only.
+ */
+export async function ensureSeeded(db: FitGainDB, starter: Starter = "original"): Promise<boolean> {
   const seeded = await db.meta.get("seedVersion");
   if (seeded) {
     // Upgrades for existing installs: add built-in exercises that were added in later versions.
@@ -128,7 +152,7 @@ export async function ensureSeeded(db: FitGainDB): Promise<boolean> {
   const { foods, recipes } = buildFoodDatabase();
   const now = Date.now();
   await db.transaction("rw", [db.profile, db.targets, db.preferences, db.foods, db.recipes, db.mealTemplates, db.exercises, db.workoutPlan, db.prices, db.reminders, db.meta], async () => {
-    if (!(await db.profile.get("me"))) await db.profile.put(defaultProfile());
+    if (!(await db.profile.get("me"))) await db.profile.put(starter === "original" ? defaultProfile() : neutralProfile());
     if ((await db.targets.count()) === 0) await db.targets.put(defaultTargets());
     if (!(await db.preferences.get("prefs"))) await db.preferences.put(defaultPreferences());
     await db.foods.bulkPut(foods);
@@ -139,8 +163,9 @@ export async function ensureSeeded(db: FitGainDB): Promise<boolean> {
     await db.prices.bulkPut(PRICE_SEED.map(([foodId, price, per]) => ({ foodId, price, per, estimated: true, updatedAt: now })));
     await db.reminders.bulkPut(defaultReminders());
     await db.meta.put({ key: "seedVersion", value: SEED_VERSION });
+    await db.meta.put({ key: "starter", value: starter });
   });
-  await ensureEquipment(db);
+  await ensureEquipment(db, starter);
   await ensureFoodCatalog(db, { legacyInstall: false });
   return true;
 }

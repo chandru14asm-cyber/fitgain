@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
+import { folderFor } from "@/core/userFolders";
 import type { PhotoIO } from "@/core/backup";
 import type { FitGainDB } from "@/core/db";
 import { latestWeight } from "@/core/analytics";
@@ -12,7 +13,7 @@ import { uid } from "@/core/time";
  * Uninstalling the app deletes them.
  */
 function dir() {
-  const d = new Directory(Paths.document, "photos");
+  const d = new Directory(Paths.document, folderFor("photos"));
   if (!d.exists) d.create({ intermediates: true });
   return d;
 }
@@ -34,7 +35,7 @@ export function deletePhotoFile(uri: string) {
 }
 
 export function deleteAllPhotoFiles() {
-  const d = new Directory(Paths.document, "photos");
+  const d = new Directory(Paths.document, folderFor("photos"));
   if (d.exists) d.delete();
 }
 
@@ -75,7 +76,7 @@ export async function removeProgressPhoto(db: FitGainDB, p: ProgressPhoto) {
 
 /** Remove photo files that no database row points to (e.g. after a restore). */
 export async function pruneOrphanPhotos(db: FitGainDB) {
-  const d = new Directory(Paths.document, "photos");
+  const d = new Directory(Paths.document, folderFor("photos"));
   if (!d.exists) return 0;
   const keep = new Set((await db.photos.toArray()).map((p) => p.uri));
   let n = 0;

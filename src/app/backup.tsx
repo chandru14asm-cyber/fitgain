@@ -5,6 +5,7 @@ import { Alert, Platform } from "react-native";
 import { getDB } from "@/core/db";
 import { deleteAllData, exportBackup, importBackup } from "@/core/backup";
 import { ensureSeeded } from "@/core/seed";
+import { useSession } from "@/services/bootstrap";
 import { ensureToday } from "@/core/mealLog";
 import { usePrefs } from "@/state/hooks";
 import { useLive } from "@/state/live";
@@ -32,7 +33,7 @@ export default function Backup() {
     const res = await DocumentPicker.getDocumentAsync({ type: ["application/json", "text/plain", "*/*"], copyToCacheDirectory: true });
     if (res.canceled || !res.assets[0]) return;
     const uri = res.assets[0].uri;
-    Alert.alert("Replace all data?", "Restoring REPLACES everything currently in FitGain on this phone with the backup. The file is checked first; if anything is invalid nothing changes.", [
+    Alert.alert("Replace all data?", "Restoring REPLACES everything in this profile with the backup. Other profiles on this phone are not touched. The file is checked first; if anything is invalid nothing changes.", [
       { text: "Cancel", style: "cancel" },
       { text: "Restore", style: "destructive", onPress: async () => {
         const r = await run(async () => {
@@ -43,17 +44,17 @@ export default function Backup() {
           await syncReminders(getDB()).catch(() => {});
           return out;
         });
-        if (r && typeof r === "object") { toast(`Restored ${r.rows} records`); router.replace("/"); }
+        if (r && typeof r === "object") { toast(r.fromOtherProfile ? `Restored ${r.rows} records from another profile's backup into this profile` : `Restored ${r.rows} records`, r.fromOtherProfile ? "info" : "ok"); router.replace("/"); }
       } },
     ]);
   };
 
-  const wipe = () => Alert.alert("Delete all FitGain data?", "Every log, photo and setting on this phone will be erased and the starting plan restored. This cannot be undone. Export a backup first if you might need it.", [
+  const wipe = () => Alert.alert("Delete all FitGain data?", "Every log, photo and setting in this profile will be erased and the starting plan restored. Other profiles are not touched. This cannot be undone. Export a backup first if you might need it.", [
     { text: "Cancel", style: "cancel" },
     { text: "Delete everything", style: "destructive", onPress: () => Alert.alert("Are you sure?", "Last chance: this permanently deletes your FitGain data.", [
       { text: "Keep my data", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: async () => {
-        const ok = await run(async () => { const db = getDB(); await deleteAllData(db); deleteAllPhotoFiles(); await ensureSeeded(db); await syncReminders(db).catch(() => {}); }, "All data deleted");
+        const ok = await run(async () => { const db = getDB(); await deleteAllData(db); deleteAllPhotoFiles(); await ensureSeeded(db, useSession.getState().user?.kind === "owner" ? "original" : "neutral"); await syncReminders(db).catch(() => {}); }, "All data deleted");
         if (ok) router.replace("/");
       } },
     ]) },

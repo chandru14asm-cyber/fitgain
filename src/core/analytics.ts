@@ -1,4 +1,4 @@
-import type { Profile, WeightRecord } from "./types";
+import type { Profile, Targets, WeightRecord } from "./types";
 import { addDays, diffDays, rangeKeys } from "./time";
 import { round } from "./nutrition";
 
@@ -143,4 +143,22 @@ export function latestWeight(records: Pick<WeightRecord, "date" | "time" | "kg">
 
 export function mean(xs: number[]): number | null {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+}
+
+/**
+ * Starting targets for a NEW profile, until the goal-based nutrition engine
+ * sets them. Maintenance energy (Mifflin–St Jeor × activity), protein 1.0 g/kg,
+ * fat 30% of energy, carbohydrate the rest, fibre 25–35 g, water ≈ 35 ml/kg,
+ * 2 strength days (adult activity guidelines). Estimates, editable; no surplus
+ * or deficit is assumed because no goal has been chosen yet.
+ */
+export function starterTargets(p: Pick<Profile, "gender" | "age" | "activityLevel" | "heightCm">, kg: number, from = "2000-01-01"): Targets | null {
+  const e = estimateMaintenance(p, kg);
+  if (!e) return null;
+  const kcal = Math.min(6000, Math.max(1200, Math.round(e.tdee / 50) * 50));
+  const protein = Math.min(400, Math.max(20, Math.round(kg)));
+  const fat = Math.round((kcal * 0.3) / 9);
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  const waterMl = Math.min(4000, Math.max(1500, Math.round((kg * 35) / 100) * 100));
+  return { id: `t_${from}`, effectiveFrom: from, kcal, protein, carbs, fat, fibreMin: 25, fibreMax: 35, waterMl, sleepHours: 8, weeklyGainMinG: 0, weeklyGainMaxG: 0, strengthDaysPerWeek: 2 };
 }
