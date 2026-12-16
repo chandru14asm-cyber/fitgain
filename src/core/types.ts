@@ -493,7 +493,7 @@ export type WeeklyReportRecord = z.infer<typeof WeeklyReportRecord>;
 /* ------------------------------------------------------------------ */
 /* Notifications & achievements (v2)                                  */
 /* ------------------------------------------------------------------ */
-export const NOTIF_CATEGORIES = ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system"] as const;
+export const NOTIF_CATEGORIES = ["meal", "water", "workout", "rest_timer", "sleep", "weight", "grocery", "report", "milestone", "recommendation", "briefing", "summary", "checkin", "system", "meal_prep"] as const;
 export type NotifCategory = (typeof NOTIF_CATEGORIES)[number];
 
 /** One entry in the in-app notification centre (history is kept on the phone only). */

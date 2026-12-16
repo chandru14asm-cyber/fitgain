@@ -15,7 +15,7 @@ import { Button, Card, Group, ListItem, Note, Row, Screen, Segmented, Stepper, T
 const CAT_LABEL: Partial<Record<NotifCategory, string>> = {
   meal: "Meal reminders", water: "Water reminders", workout: "Workout reminders", rest_timer: "Rest timer alerts", sleep: "Sleep reminders",
   weight: "Weigh-in reminders", grocery: "Grocery reminders and alerts", report: "Weekly report", milestone: "Achievements and milestones",
-  recommendation: "Recommendations", briefing: "Morning briefing", summary: "Evening summary", checkin: "Daily health check-in",
+  recommendation: "Recommendations", briefing: "Morning briefing", summary: "Evening summary", checkin: "Daily health check-in", meal_prep: "Meal prep (soaking, batter, curd…)",
 };
 
 export default function NotificationSettings() {

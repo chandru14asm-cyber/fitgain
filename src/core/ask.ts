@@ -11,7 +11,7 @@
  */
 import type { FitGainDB, TableName } from "./db";
 import { ALL_TABLES } from "./db";
-import type { AssistantEntry, ChangeSnapshot, EquipmentType, MealLog, MealPreset, MealSlot, WorkoutDayType } from "./types";
+import type { AssistantEntry, ChangeSnapshot, EquipmentType, MealLog, MealPreset, MealSlot, ModeKind, WorkoutDayType } from "./types";
 import { addDays, formatDay, formatTime12, minutesNow, todayKey, uid, weekday, weekStart, WEEKDAYS } from "./time";
 import { dayNutrients, getDayMeals, isMaterialized, materializeDay, nextMeal, previewDay, completeMeal, skipMeal } from "./mealLog";
 import { loadRange, targetsFor } from "./dayData";
@@ -25,6 +25,7 @@ import { addWater, logWeight } from "./quick";
 import { logPreset } from "./presets";
 import { describeGear, eligibility, EQUIPMENT_LABEL, planGaps, saveEquipment } from "./equipment";
 import { SLOT_INFO } from "./seed/mealPlan";
+import { MODE_INFO, startMode } from "./modes";
 
 /** Optional, off by default. Would only be called after the user enables it and approves what is sent. */
 export interface AssistantProvider { name: string; ask(question: string, context: string): Promise<string> }
@@ -32,7 +33,7 @@ export interface AssistantProvider { name: string; ask(question: string, context
 export type Intent =
   | "help" | "today" | "next_meal" | "workout_day" | "week_schedule" | "set_day" | "missed_workout"
   | "water_status" | "add_water" | "log_weight" | "weight_trend" | "grocery_cost" | "grocery_list"
-  | "protein_plan" | "mark_meal" | "log_preset" | "equipment" | "add_equipment" | "streak" | "sleep" | "unknown";
+  | "protein_plan" | "mark_meal" | "log_preset" | "equipment" | "add_equipment" | "streak" | "sleep" | "start_mode" | "unknown";
 
 export interface Parsed { intent: Intent; args: Record<string, unknown> }
 
@@ -41,6 +42,7 @@ export const EXAMPLES: { group: string; items: string[] }[] = [
   { group: "Workout", items: ["What is my workout tomorrow?", "Make Saturday a rest day", "Change Friday to a run", "I missed my workout yesterday", "Show this week's schedule"] },
   { group: "Progress", items: ["How is my weight trend?", "Log weight 62.4 kg", "What's my streak?", "How did I sleep?"] },
   { group: "Grocery", items: ["How much will groceries cost this week?", "What do I need to buy?"] },
+  { group: "Modes", items: ["I'm travelling until Sunday", "Busy days until Friday", "I'm sick, rest until tomorrow"] },
   { group: "Home", items: ["Add 500 ml water", "What can I do with my equipment?", "Add a 10 kg kettlebell"] },
 ];
 
@@ -123,6 +125,15 @@ export function parseCommand(input: string, today: string, presets: Pick<MealPre
   const slot = parseSlot(t);
   if (slot && has(/\b(skip|skipped|missed|didn't eat|did not eat)\b/)) return { intent: "mark_meal", args: { slot, action: "skip", date: date ?? today } };
   if (slot && has(/\b(ate|eaten|had|done|finished|completed|log|mark)\b/) && !has(/what|should/)) return { intent: "mark_meal", args: { slot, action: "complete", date: date ?? today } };
+
+  // travel / busy / recovery modes ("I'm travelling until Sunday")
+  const modeKind = has(/travel|trip|out of town|away from home/) ? "travel" : has(/\bbusy\b|no time/) ? "busy" : has(/\bsick\b|unwell|\bill\b|fever|recovery|rest week|injur/) ? "recovery" : null;
+  if (modeKind && has(/\b(until|till|for|from|mode|this week|next week)\b/)) {
+    const until = t.match(/\b(?:until|till|to)\b(.*)$/);
+    const days = t.match(/for (\d+) days?/);
+    const end = until ? parseDate(until[1], today) : days ? addDays(today, Number(days[1]) - 1) : has(/this week/) ? addDays(weekStart(today), 6) : null;
+    return { intent: "start_mode", args: { kind: modeKind, start: today, end: end ?? addDays(today, 2), guessedEnd: !end } };
+  }
 
   // workouts
   const isWorkout = has(/workout|exercise|training|gym|strength|session/);
@@ -353,6 +364,14 @@ export async function respond(db: FitGainDB, parsed: Parsed, now = new Date()): 
       return out(`${dayName(date, today)}: bed ${formatTime12(s.bedtime)}, up ${formatTime12(s.wake)} (${r1(s.minutes / 60)} h of your ${t.sleepHours} h target)${s.quality ? `, quality ${s.quality}/5` : ""}.`, ["From your sleep log."]);
     }
 
+    case "start_mode": {
+      const kind = a.kind as ModeKind, end = a.end as string;
+      if (end < today) return out("That end date is in the past. Tell me until when, e.g. \"until Sunday\".");
+      const info = MODE_INFO[kind];
+      return out(`Turn on ${info.label} mode from today until ${dayName(end, today)}?${a.guessedEnd ? " (I assumed 3 days; say \"until <day>\" to change it.)" : ""}`,
+        [...info.effects], { summary: `${info.label} mode: ${formatDay(today)} to ${formatDay(end)}`, action: "start_mode", args: { kind, start: today, end } });
+    }
+
     default:
       return out("I didn't understand that yet. I work offline with a fixed set of commands, so try one of the examples below.", []);
   }
@@ -425,6 +444,9 @@ export async function confirmEntry(db: FitGainDB, id: string): Promise<Assistant
       snapshots = await tracked(db, [{ table: "mealPresets", key: pid }], async () => [{ table: "mealLogs", key: (await logPreset(db, pid, args.date as string)).id }]);
       break;
     }
+    case "start_mode":
+      snapshots = await tracked(db, [], async () => [{ table: "modes", key: (await startMode(db, { kind: args.kind as ModeKind, start: args.start as string, end: args.end as string })).id }]);
+      break;
     case "add_equipment":
       snapshots = await tracked(db, [], async () => [{ table: "equipment", key: (await saveEquipment(db, { name: String(args.name), type: args.type as EquipmentType, weightKg: (args.weightKg as number | null) ?? null, quantity: Number(args.quantity) || 1, resistance: "", purchaseDate: null, costInr: null })).id }]);
       break;

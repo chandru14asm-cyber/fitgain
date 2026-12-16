@@ -51,7 +51,7 @@ export interface PlanInput {
 const SLOTS: MealSlot[] = ["morning", "breakfast", "midmorning", "lunch", "evening", "dinner", "bedtime"];
 const PRIORITY: Record<NotifCategory, number> = {
   meal: 0, workout: 1, rest_timer: 1, weight: 2, sleep: 3, report: 4, water: 5, grocery: 6, summary: 7,
-  milestone: 8, recommendation: 9, briefing: 9, checkin: 9, system: 9,
+  milestone: 8, recommendation: 9, briefing: 9, checkin: 9, system: 9, meal_prep: 2,
 };
 export const PLAN_BUDGET = IOS_PENDING_LIMIT - RESERVED_SLOTS;
 

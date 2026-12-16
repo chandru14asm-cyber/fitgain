@@ -5,6 +5,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getDB } from "@/core/db";
 import type { Exercise, SessionExercise, SetLog, WorkoutSession } from "@/core/types";
+import { isBusyOn } from "@/core/modes";
 import { planForDate, abandonSession, deleteSet, exerciseHistory, finishSession, logSet, replaceSessionExercise, startSession, updateSessionExercise } from "@/core/workout";
 import { formatDay, weekday } from "@/core/time";
 import { useLive } from "@/state/live";
@@ -26,6 +27,7 @@ export default function WorkoutSessionScreen() {
     plan: await planForDate(db, today),
     session: await db.workoutSessions.where("date").equals(today).filter((s) => s.status !== "abandoned").first(),
     rest: (await db.meta.get("restTimer"))?.value as RestState | null | undefined,
+    busy: await isBusyOn(db, today),
   }), [today]);
   const [beginner, setBeginner] = useState<boolean | null>(null);
 
@@ -47,7 +49,7 @@ export default function WorkoutSessionScreen() {
     );
   }
   if (!d.session) {
-    const isB = beginner ?? prefs.beginnerMode;
+    const isB = beginner ?? (prefs.beginnerMode || d.busy);
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         {header(d.plan.title)}
@@ -57,7 +59,7 @@ export default function WorkoutSessionScreen() {
             <T v="sub" c="text2">Warm-up ({d.plan.warmup.length}) · {d.plan.main.length} exercises · cool-down ({d.plan.cooldown.length}) · about 40 minutes</T>
           </Card>
           <Group>
-            <ToggleRow icon="leaf-outline" title="Beginner mode" subtitle="Fewer sets per exercise" value={isB} onChange={setBeginner} />
+            <ToggleRow icon="leaf-outline" title="Shorter session" subtitle={d.busy ? "On because Busy days mode is on. Fewer sets per exercise" : "Fewer sets per exercise"} value={isB} onChange={setBeginner} />
           </Group>
           <Button title="Start workout" icon="play" onPress={() => run(() => startSession(getDB(), today, isB))} />
         </ScrollView>

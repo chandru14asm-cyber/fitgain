@@ -38,6 +38,7 @@ export default function Nutrition() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         <Chip icon="sparkles" label={t("whatToEat")} on onPress={() => router.push("/eat-now")} />
         <Chip icon="star" label="Presets & favourites" onPress={() => router.push("/presets")} />
+        <Chip icon="time-outline" label="Prep calendar" onPress={() => router.push("/meal-prep")} />
         <Chip icon="swap-horizontal" label="Meal swaps" onPress={() => router.push("/meal-swaps")} />
         <Chip icon="calendar" label="Weekly plan" onPress={() => router.push("/weekly-plan")} />
         <Chip icon="search" label="Foods" onPress={() => router.push("/foods")} />

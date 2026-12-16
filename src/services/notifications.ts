@@ -4,7 +4,8 @@ import type { FitGainDB } from "@/core/db";
 import * as TaskManager from "expo-task-manager";
 import { getDB } from "@/core/db";
 import { categoryActive, getNotifSettings } from "@/core/notifySettings";
-import { planNotifications, type ActionSet } from "@/core/notifyPlan";
+import { planNotifications, PLAN_BUDGET, type ActionSet } from "@/core/notifyPlan";
+import { loadPrep, prepNotifications } from "@/core/prep";
 import { addNotification, buildDayFacts, markRead, reconcileLedger } from "@/core/notifyHistory";
 import { todayKey, zonedEpoch } from "@/core/time";
 import { bootstrap } from "./bootstrap";
@@ -99,10 +100,13 @@ export async function syncReminders(db: FitGainDB): Promise<{ scheduled: number;
   for (const n of scheduledNow) if (n.identifier.startsWith("rem:")) await Notifications.cancelScheduledNotificationAsync(n.identifier);
   const today = todayKey();
   const off = permission !== "granted" || !prefs?.remindersEnabled;
-  const planned = off ? [] : planNotifications({
-    now: Date.now(), days: await buildDayFacts(db, today, HORIZON_DAYS), reminders: await db.reminders.toArray(), settings,
-    toEpoch: (d, hm) => zonedEpoch(d, hm),
+  const toEpoch = (d: string, hm: string) => zonedEpoch(d, hm);
+  const prep = off ? [] : await loadPrep(db, today, 3).then((p) => prepNotifications(p.tasks, p.states, settings, Date.now(), toEpoch)).catch(() => []);
+  const routine = off ? [] : planNotifications({
+    now: Date.now(), days: await buildDayFacts(db, today, HORIZON_DAYS), reminders: await db.reminders.toArray(), settings, toEpoch,
   });
+  // stay inside the iPhone's 64 pending-notification limit
+  const planned = [...prep, ...routine.slice(0, Math.max(0, PLAN_BUDGET - prep.length))];
   const { toCancel, toSchedule } = await reconcileLedger(db, planned);
   const onPhone = new Set(scheduledNow.map((n) => n.identifier));
   for (const id of toCancel) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
@@ -200,3 +204,21 @@ export async function scheduledCount() {
 }
 
 export { Notifications };
+
+/** Cooking / prep timers: one local notification when the timer ends. */
+export async function scheduleTimerNotif(id: string, endsAt: number, title: string, body: string, url: string) {
+  try {
+    const seconds = Math.max(1, Math.round((endsAt - Date.now()) / 1000));
+    if ((await permissionStatus()) !== "granted") return false;
+    await Notifications.cancelScheduledNotificationAsync(`timer:${id}`).catch(() => {});
+    await Notifications.scheduleNotificationAsync({
+      identifier: `timer:${id}`,
+      content: { title, body, sound: "default", data: { url } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: TIMER_CHANNEL },
+    });
+    return true;
+  } catch { return false; }
+}
+export async function cancelTimerNotif(id: string) {
+  await Notifications.cancelScheduledNotificationAsync(`timer:${id}`).catch(() => {});
+}
