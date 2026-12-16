@@ -8,6 +8,21 @@ import { slotFoodIds, slotTitle } from "@/core/mealSwaps";
 import { formatQty } from "@/core/nutrition";
 import { useLive } from "@/state/live";
 import { useFoodCtx } from "@/state/foodCtx";
+import { gramsFor } from "@/core/nutrition";
+import { MICRO_INFO, type MicroKey } from "@/core/diet/types";
+
+/** Iron, calcium, zinc and B12 side by side, only where both foods have a known value. */
+function MicroCompare({ a, aG, b, bG }: { a: Food; aG: number; b: Food; bG: number }) {
+  const keys: MicroKey[] = ["iron", "calcium", "zinc", "vitB12"];
+  const parts = keys.flatMap((k) => {
+    const x = a.micros?.[k], y = b.micros?.[k];
+    if (x === undefined || y === undefined) return [];
+    const fx = (x * aG) / 100, fy = (y * bG) / 100;
+    return [`${MICRO_INFO[k].label} ${fx.toFixed(1)} → ${fy.toFixed(1)} ${MICRO_INFO[k].unit}`];
+  });
+  if (!parts.length) return null;
+  return <T v="caption" c="text2">{parts.join(" · ")}</T>;
+}
 import { useTargets } from "@/state/hooks";
 import { run } from "@/state/ui";
 import { Badge, Button, Card, Empty, Row, Screen, Segmented, T } from "@/ui/kit";
@@ -31,7 +46,9 @@ export default function Replace() {
   const orig: Food = fc.fm.get(item.foodId) ?? ({ ...fc.foods[0], id: item.foodId, name: item.name, per100: item.per100, unitGrams: { [item.unit]: item.gramsPerUnit }, baseUnit: "g" } as Food);
   // Only suggest foods that belong to this meal time (breakfast foods for breakfast, etc.).
   const pool = slotFoodIds(d.meal.slot, d.templates, fc.fm);
-  const candidates = d.meal.slot === "extra" ? fc.foods : fc.foods.filter((f) => pool.has(f.id));
+  // Protein foods can be swapped for any allowed protein food (chicken → eggs, fish, paneer, soya …).
+  const proteinSwap = orig.tags.includes("protein") || ["eggs", "chicken", "turkey", "duck", "goat", "lamb", "beef", "pork", "fish", "prawns", "crab", "squid", "shellfish", "paneer_cheese", "soya"].includes(orig.category ?? "");
+  const candidates = d.meal.slot === "extra" ? fc.foods : fc.foods.filter((f) => pool.has(f.id) || (proteinSwap && f.tags.includes("protein") && (f.kind === "dish" || f.state !== "raw")));
   const suggestions = suggestReplacements({ food: { ...orig, per100: item.per100 }, qty: item.plannedQty || item.actualQty, unit: item.unit }, candidates, fc.ctx(remaining), 8);
   const confirm = async (f: Food, q: number, u: Food["defaultUnit"]) => {
     if (await run(() => replaceItem(getDB(), mealId, itemId, f, q, u), `Replaced with ${f.name}`)) router.back();
@@ -52,8 +69,9 @@ export default function Replace() {
             </T>
             <Row gap={6} wrap>
               {s.reasons.map((r) => <Badge key={r} label={r} tone={r.includes("kitchen") ? "accent" : "muted"} />)}
-              {s.costInr !== null && <Badge tone="muted" label={`≈ ₹${s.costInr.toFixed(0)}`} />}
+              {s.costInr !== null && <Badge tone="muted" label={`≈ ₹${s.costInr.toFixed(0)}${s.costDiff !== null && s.costDiff !== 0 ? ` (${s.costDiff > 0 ? "+" : "−"}₹${Math.abs(s.costDiff)})` : ""}`} />}
             </Row>
+            <MicroCompare a={orig} aG={(item.plannedQty || item.actualQty) * item.gramsPerUnit} b={s.food} bG={gramsFor(s.food, s.qty, s.unit)} />
             <Button small title="Use this" onPress={() => confirm(s.food, s.qty, s.unit)} />
           </Card>
         ))

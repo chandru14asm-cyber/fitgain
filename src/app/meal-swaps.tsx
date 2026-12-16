@@ -3,6 +3,7 @@ import { useState } from "react";
 import { slotOptions, slotTitle, SWAP_SLOTS } from "@/core/mealSwaps";
 import type { MealSlot } from "@/core/types";
 import { useLive } from "@/state/live";
+import { dietAllow, loadDietContext } from "@/core/diet/engine";
 import { useClock } from "@/state/hooks";
 import { Button, Card, Empty, Note, Screen, Segmented, T } from "@/ui/kit";
 import { MealOptionCard } from "@/ui/nutrition/MealOptionCard";
@@ -17,8 +18,9 @@ export default function MealSwaps() {
   const d = useLive(async (db) => {
     const templates = await db.mealTemplates.toArray();
     const foods = new Map((await db.foods.toArray()).map((f) => [f.id, f]));
+    const allow = dietAllow(await loadDietContext(db));
     const todayMeal = (await db.mealLogs.where("date").equals(today).toArray()).find((m) => m.slot === slot && m.source === "plan");
-    return { options: slotOptions(slot, templates, foods), todayMeal };
+    return { options: slotOptions(slot, templates, foods, allow), todayMeal };
   }, [slot, today]);
   return (
     <Screen padBottom={false}>

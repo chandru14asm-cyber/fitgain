@@ -1,6 +1,7 @@
 import type { FitGainDB } from "../db";
 import type { Food, GroceryCategory, Unit } from "../types";
 import { allergensOf } from "../diet/engine";
+import { recipeMicros } from "../diet/micros";
 import { defaultDietSettings } from "../diet/engine";
 import { buildFoodDatabase } from "./index";
 import { buildRecipesAndDishes } from "./recipes";
@@ -39,7 +40,7 @@ export function v7Catalog() {
   const withMeta = dishes.map((d) => {
     const r = recipes.find((x) => x.foodId === d.id)!;
     const allergens = [...new Set(r.ingredients.flatMap((i) => allergensOf(byId.get(i.foodId)!)))];
-    return { ...d, category: "mixed_dishes", allergens };
+    return { ...d, category: "mixed_dishes", allergens, micros: recipeMicros(r, byId) };
   });
   return { foods: [...base, ...withMeta], recipes };
 }
@@ -60,6 +61,15 @@ export async function ensureFoodCatalog(db: FitGainDB, opts: { legacyInstall: bo
     for (const [id, x] of Object.entries(IFCT_MICROS_EXISTING)) {
       const f = await db.foods.get(id);
       if (f && !f.custom && !f.micros) await db.foods.put({ ...f, micros: x.micros, sourceCode: f.sourceCode ?? x.code });
+    }
+    // dishes that shipped earlier: micronutrients from their (now enriched) ingredients
+    const allFoods = new Map((await db.foods.toArray()).map((f) => [f.id, f]));
+    for (const r of await db.recipes.toArray()) {
+      const dish = r.foodId ? allFoods.get(r.foodId) : undefined;
+      if (dish && !dish.custom) {
+        const m = recipeMicros(r, allFoods);
+        if (Object.keys(m).length) await db.foods.put({ ...dish, micros: m });
+      }
     }
     if (!(await db.dietSettings.get("diet"))) await db.dietSettings.put(defaultDietSettings(opts.legacyInstall));
     await db.meta.put({ key: "catalogVersion", value: CATALOG_VERSION });

@@ -24,9 +24,10 @@ const PROTEIN_ADDONS: [string, number, PlanDayAnalysis["additions"][number]["uni
   ["curd", 100, "g", "100 g curd"],
   ["peanuts", 30, "g", "30 g roasted peanuts"],
   ["soya_chunks", 15, "g", "15 g dry soya chunks added to curry"],
+  ["horse_gram_sundal", 0.5, "cup", "½ cup horse gram sundal"],
 ];
 
-export function analysePlanDay(weekday: number, templates: MealTemplate[], foods: Map<string, Food>, t: Targets): PlanDayAnalysis {
+export function analysePlanDay(weekday: number, templates: MealTemplate[], foods: Map<string, Food>, t: Targets, allow?: (f: Food) => boolean): PlanDayAnalysis {
   const items = templates.filter((x) => x.weekday === weekday).flatMap((x) => x.items);
   const totals = sum(items.flatMap((i) => {
     const f = foods.get(i.foodId);
@@ -45,7 +46,7 @@ export function analysePlanDay(weekday: number, templates: MealTemplate[], foods
   let protGap = t.protein - totals.protein;
   const add = ([id, qty, unit, label]: (typeof KCAL_ADDONS)[number]) => {
     const f = foods.get(id);
-    if (!f || additions.some((a) => a.foodId === id)) return;
+    if (!f || additions.some((a) => a.foodId === id) || (allow && !allow(f))) return;
     const n = nutrientsFor(f, qty, unit);
     additions.push({ foodId: id, qty, unit, label, n });
     kcalGap -= n.kcal;

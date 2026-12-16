@@ -220,6 +220,7 @@ function App() {
         <Stack screenOptions={{ headerTintColor: c.accent, headerTitleStyle: { color: c.text }, headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, contentStyle: { backgroundColor: c.bg }, headerBackButtonDisplayMode: "minimal" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
           <Stack.Screen name="meal/[id]" options={{ title: "Meal" }} />
+          <Stack.Screen name="nuts-seeds" options={{ title: "Nuts and seeds" }} />
           <Stack.Screen name="add-food" options={{ presentation: "modal", title: "Add food" }} />
           <Stack.Screen name="replace" options={{ presentation: "modal", title: "Replace food" }} />
           <Stack.Screen name="meal-swap" options={{ presentation: "modal", title: "Swap meal" }} />
@@ -232,6 +233,7 @@ function App() {
           <Stack.Screen name="ask" options={{ title: "Ask FitGain" }} />
           <Stack.Screen name="meal-prep" options={{ title: "Meal prep calendar" }} />
           <Stack.Screen name="weekly-planner" options={{ title: "Plan next week" }} />
+          <Stack.Screen name="meal-generator" options={{ title: "Generate meals" }} />
           <Stack.Screen name="modes" options={{ title: "Travel, busy & recovery" }} />
           <Stack.Screen name="cook/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
           <Stack.Screen name="form-assistant" options={{ presentation: "fullScreenModal", headerShown: false }} />

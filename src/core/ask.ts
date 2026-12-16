@@ -26,6 +26,7 @@ import { logPreset } from "./presets";
 import { describeGear, eligibility, EQUIPMENT_LABEL, planGaps, saveEquipment } from "./equipment";
 import { SLOT_INFO } from "./seed/mealPlan";
 import { MODE_INFO, startMode } from "./modes";
+import { confirmFood, FOOD_EXAMPLES, parseFoodCommand, respondFood, type FoodIntent, type FoodParsed } from "./diet/askFood";
 
 /** Optional, off by default. Would only be called after the user enables it and approves what is sent. */
 export interface AssistantProvider { name: string; ask(question: string, context: string): Promise<string> }
@@ -33,7 +34,8 @@ export interface AssistantProvider { name: string; ask(question: string, context
 export type Intent =
   | "help" | "today" | "next_meal" | "workout_day" | "week_schedule" | "set_day" | "missed_workout"
   | "water_status" | "add_water" | "log_weight" | "weight_trend" | "grocery_cost" | "grocery_list"
-  | "protein_plan" | "mark_meal" | "log_preset" | "equipment" | "add_equipment" | "streak" | "sleep" | "start_mode" | "unknown";
+  | "protein_plan" | "mark_meal" | "log_preset" | "equipment" | "add_equipment" | "streak" | "sleep" | "start_mode" | "unknown"
+  | FoodIntent;
 
 export interface Parsed { intent: Intent; args: Record<string, unknown> }
 
@@ -41,6 +43,7 @@ export const EXAMPLES: { group: string; items: string[] }[] = [
   { group: "Nutrition", items: ["How much protein is left today?", "What should I eat next?", "Mark breakfast eaten", "I skipped lunch", "Which plan days are low in protein?"] },
   { group: "Workout", items: ["What is my workout tomorrow?", "Make Saturday a rest day", "Change Friday to a run", "I missed my workout yesterday", "Show this week's schedule"] },
   { group: "Progress", items: ["How is my weight trend?", "Log weight 62.4 kg", "What's my streak?", "How did I sleep?"] },
+  { group: "Food choices", items: FOOD_EXAMPLES },
   { group: "Grocery", items: ["How much will groceries cost this week?", "What do I need to buy?"] },
   { group: "Modes", items: ["I'm travelling until Sunday", "Busy days until Friday", "I'm sick, rest until tomorrow"] },
   { group: "Home", items: ["Add 500 ml water", "What can I do with my equipment?", "Add a 10 kg kettlebell"] },
@@ -95,6 +98,8 @@ export function parseCommand(input: string, today: string, presets: Pick<MealPre
   const has = (re: RegExp) => re.test(t);
 
   if (!t.trim() || has(/^\s*(help|\?|what can you do|commands)\b/)) return { intent: "help", args: {} };
+  const food = parseFoodCommand(t, today, date);
+  if (food) return food;
 
   // log a saved preset by name ("log my oats shake", "I had peanut bowl")
   if (has(/\b(log|ate|had|eat|add)\b/)) {
@@ -193,6 +198,10 @@ export async function respond(db: FitGainDB, parsed: Parsed, now = new Date()): 
   const a = parsed.args;
   const out = (answer: string, reasoning: string[] = [], proposal: Reply["proposal"] = null): Reply => ({ intent: parsed.intent, answer, reasoning, proposal });
 
+  if (parsed.intent.startsWith("food_")) {
+    const r = await respondFood(db, parsed as FoodParsed, today);
+    return out(r.answer, r.reasoning, r.proposal);
+  }
   switch (parsed.intent) {
     case "help":
       return out("I answer from your own data on this phone and work offline. Try one of the examples below. Anything that changes your data is shown to you first, and you can undo it.", ["No internet or AI service is used."]);
@@ -451,6 +460,7 @@ export async function confirmEntry(db: FitGainDB, id: string): Promise<Assistant
       snapshots = await tracked(db, [], async () => [{ table: "equipment", key: (await saveEquipment(db, { name: String(args.name), type: args.type as EquipmentType, weightKg: (args.weightKg as number | null) ?? null, quantity: Number(args.quantity) || 1, resistance: "", purchaseDate: null, costInr: null })).id }]);
       break;
     default:
+      if (action.startsWith("food_")) { snapshots = await confirmFood(db, action, args, (k, fn) => tracked(db, k, fn)); break; }
       throw new Error(`Unknown action ${action}`);
   }
   const next: AssistantEntry = { ...e, status: "applied", snapshots, appliedAt: Date.now() };

@@ -38,7 +38,7 @@ function toOption(slot: MealSlot, items: PlanItem[], foods: Map<string, Food>, s
  * for that time, plus built-in alternatives for the same time. Options for
  * other meal times are never included.
  */
-export function slotOptions(slot: MealSlot, templates: MealTemplate[], foods: Map<string, Food>): MealOption[] {
+export function slotOptions(slot: MealSlot, templates: MealTemplate[], foods: Map<string, Food>, allow?: (food: Food, slot: MealSlot) => boolean): MealOption[] {
   const out = new Map<string, MealOption>();
   for (const t of templates.filter((x) => x.slot === slot).sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7))) {
     const o = toOption(slot, t.items, foods, "plan");
@@ -51,13 +51,15 @@ export function slotOptions(slot: MealSlot, templates: MealTemplate[], foods: Ma
     const o = toOption(slot, items.map(([foodId, qty, unit]) => ({ foodId, qty, unit })), foods, "extra");
     if (o && !out.has(o.id)) out.set(o.id, o);
   }
-  return [...out.values()];
+  const list = [...out.values()];
+  // Diet preferences: drop any meal with a food that isn't allowed (allergies, diet type, exclusions).
+  return allow ? list.filter((o) => o.items.every((i) => allow(foods.get(i.foodId)!, slot))) : list;
 }
 
 /** Options for a logged meal: same meal time only, minus the meal it already is. */
-export function swapOptionsFor(meal: Pick<MealLog, "slot" | "items">, templates: MealTemplate[], foods: Map<string, Food>): MealOption[] {
+export function swapOptionsFor(meal: Pick<MealLog, "slot" | "items">, templates: MealTemplate[], foods: Map<string, Food>, allow?: (food: Food, slot: MealSlot) => boolean): MealOption[] {
   const current = sig(meal.items.filter((i) => i.plannedQty > 0).map((i) => ({ foodId: i.foodId, qty: i.plannedQty, unit: i.unit })));
-  return slotOptions(meal.slot, templates, foods).filter((o) => sig(o.items) !== current);
+  return slotOptions(meal.slot, templates, foods, allow).filter((o) => sig(o.items) !== current);
 }
 
 /** Foods that belong to a meal time (used to keep single-food swaps within that meal time). */

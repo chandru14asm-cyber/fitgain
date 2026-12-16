@@ -15,6 +15,8 @@ export interface Suggestion {
   nutrients: Nutrients;
   diff: Nutrients;
   costInr: number | null;
+  /** cost of the suggestion minus cost of the original (null when a price is missing) */
+  costDiff: number | null;
   inKitchen: boolean;
   score: number;
   reasons: string[];
@@ -31,6 +33,13 @@ export interface Ctx {
   costFn?: (food: Food, grams: number, pieces: number | null) => number | null;
   /** Optional kitchen check (handles dishes via their ingredients). */
   kitchenFn?: (food: Food) => boolean;
+  /**
+   * Diet preferences (food preferences screen). When given, it decides what is
+   * allowed: excluded foods, allergies and the diet type are never suggested,
+   * and preferred foods rank higher. Without it the original vegetarian + egg
+   * rules apply.
+   */
+  diet?: (food: Food) => "preferred" | "allowed" | "excluded";
 }
 
 const EXCLUDE_TAGS = ["meat", "fish", "whey", "mass-gainer"];
@@ -63,6 +72,8 @@ function bestUnit(food: Food): Unit {
 }
 
 function allowed(food: Food, ctx: Ctx) {
+  if (food.tags.some((t) => ["whey", "mass-gainer"].includes(t))) return false;
+  if (ctx.diet) return ctx.diet(food) !== "excluded";
   if (food.tags.some((t) => EXCLUDE_TAGS.includes(t))) return false;
   if (!ctx.allowEggs && food.containsEgg) return false;
   if (food.costLevel >= 3 && food.tags.includes("nut")) return false; // avoid expensive nuts
@@ -103,6 +114,7 @@ export function suggestReplacements(target: { food: Food; qty: number; unit: Uni
     const kitchen = ctx.kitchenFn ? ctx.kitchenFn(f) : inKitchen(f, ctx.inventory);
     let score = 100 - (wKcal * kcalErr + wProtein * protErr) * 100;
     if (kitchen) score += 8;
+    if (ctx.diet?.(f) === "preferred") score += 6;
     score -= (f.costLevel - 1) * 6;
     if (cost !== null && origCost !== null && cost > origCost * 1.5) score -= 8;
     if (proteinShort && n.protein > orig.protein) score += 5;
@@ -112,10 +124,11 @@ export function suggestReplacements(target: { food: Food; qty: number; unit: Uni
     else if (n.protein > orig.protein) reasons.push(`+${round(n.protein - orig.protein)} g protein`);
     if (kitchen) reasons.push("in your kitchen");
     if (f.costLevel === 1) reasons.push("budget-friendly");
+    if (ctx.diet?.(f) === "preferred") reasons.push("a food you prefer");
     out.push({
       food: f, qty, unit, nutrients: n,
       diff: { kcal: n.kcal - orig.kcal, protein: n.protein - orig.protein, carbs: n.carbs - orig.carbs, fat: n.fat - orig.fat, fibre: n.fibre - orig.fibre },
-      costInr: cost, inKitchen: kitchen, score, reasons,
+      costInr: cost, costDiff: cost !== null && origCost !== null ? Math.round(cost - origCost) : null, inKitchen: kitchen, score, reasons,
     });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
@@ -126,6 +139,9 @@ export const ADDON_IDS = [
   "banana", "milk_toned", "egg", "peanuts", "curd", "chapati", "chickpea_sundal", "green_gram_sundal",
   "banana_milkshake", "banana_oats_shake", "ragi_porridge", "egg_bhurji", "paneer_bhurji", "sweet_potato_chaat",
   "soya_curry", "ghee", "rice_cooked", "idli", "boiled_green_gram", "sweet_potato", "dal", "omelette",
+  // food preferences upgrade (shown only when allowed by your food settings)
+  "mixed_nuts", "peanut_sundal", "horse_gram_sundal", "banana_peanut_smoothie", "dates_milkshake", "buttermilk",
+  "fried_egg", "grilled_chicken", "chicken_soup", "soya_pepper_fry", "almonds", "dates",
 ];
 
 export interface EatNowOption {

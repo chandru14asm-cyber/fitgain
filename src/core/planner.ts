@@ -8,6 +8,7 @@
  * reduces food. Nothing changes until you approve, and approving saves the old
  * and new plan to version history first.
  */
+import { dietAllow, loadDietContext } from "./diet/engine";
 import type { FitGainDB } from "./db";
 import type { Food, MealTemplate, PlanVersion, WorkoutPlanDay } from "./types";
 import { analysePlanDay } from "./planAnalysis";
@@ -65,6 +66,7 @@ export async function draftNextWeek(db: FitGainDB, today = todayKey()): Promise<
   const foods = new Map(foodsA.map((f) => [f.id, f]));
   const recipes = new Map(recipesA.map((r) => [r.id, r]));
   const prices = new Map(pricesA.map((p) => [p.foodId, p]));
+  const allow = dietAllow(await loadDietContext(db));
   const t = targetsFor(allTargets, ws);
   const schedule = await scheduleRange(db, ws, 7);
   const explicit = new Set((await db.meta.where("key").between(`wday:${ws}`, `wday:${addDays(ws, 6)}￿`, true, true).toArray()).map((m) => m.key.slice(5)));
@@ -73,7 +75,7 @@ export async function draftNextWeek(db: FitGainDB, today = todayKey()): Promise<
   const days: WeekDraft["days"] = [];
   for (const s of schedule) {
     const wd = weekday(s.date);
-    const a = analysePlanDay(wd, templates, foods, t);
+    const a = analysePlanDay(wd, templates, foods, t, allow);
     const tt = targetTemplate(templates, wd);
     if (tt) for (const add of a.additions) {
       suggestions.push({
