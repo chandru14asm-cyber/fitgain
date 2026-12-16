@@ -6,6 +6,7 @@ import type {
   MealPreset, Equipment, AssistantEntry, LifeMode, PlanVersion, ExerciseAsset,
 } from "./types";
 import type { CorrectionRecord, Goal, JournalEntry } from "./types3";
+import type { CustomCategory, DietSettings, FoodRule } from "./diet/types";
 
 export interface Meta { key: string; value: unknown }
 
@@ -86,6 +87,10 @@ export const SCHEMA: Record<string, TableDef> = {
   corrections: { pk: "id", cols: [c("createdAt", "INTEGER")], indexes: [{ cols: ["createdAt"] }] },
   // v6: exercise library favourites and offline downloads
   exerciseAssets: { pk: "id", cols: [c("favourite", "INTEGER"), c("downloaded", "INTEGER")] },
+  // v7: food preferences (diet type, allergies, per-category and per-food rules, custom categories)
+  dietSettings: { pk: "id" },
+  foodRules: { pk: "key", cols: [c("state"), c("freq")] },
+  foodCategories: { pk: "id" },
 };
 
 export const ALL_TABLES = [
@@ -95,6 +100,7 @@ export const ALL_TABLES = [
   "groceryChecks", "reminders", "recommendations", "weeklyReports", "meta",
   "notifications", "achievements", "mealPresets", "equipment", "assistantLog", "modes", "planVersions",
   "journal", "goals", "corrections", "exerciseAssets",
+  "dietSettings", "foodRules", "foodCategories",
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 
@@ -157,6 +163,14 @@ export const MIGRATIONS: { version: number; up: (d: SqlDriver) => Promise<void> 
     version: 6,
     up: async (d) => {
       for (const name of ["exerciseAssets"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
+    },
+  },
+  {
+    // Food preferences. Additive only: existing foods, plans and logs are untouched here;
+    // new foods are added by ensureFoodCatalog (insert-only, never overwrites an id).
+    version: 7,
+    up: async (d) => {
+      for (const name of ["dietSettings", "foodRules", "foodCategories"]) for (const sql of createTableSql(name, SCHEMA[name])) await d.exec(sql);
     },
   },
 ];
@@ -367,6 +381,9 @@ export class FitGainDB {
   goals: Table<Goal>;
   corrections: Table<CorrectionRecord>;
   exerciseAssets: Table<ExerciseAsset>;
+  dietSettings: Table<DietSettings>;
+  foodRules: Table<FoodRule>;
+  foodCategories: Table<CustomCategory>;
 
   private txDepth = 0;
   private txQueue: Promise<unknown> = Promise.resolve();
@@ -390,6 +407,9 @@ export class FitGainDB {
     this.modes = t("modes"); this.planVersions = t("planVersions");
     this.journal = t("journal"); this.goals = t("goals"); this.corrections = t("corrections");
     this.exerciseAssets = t("exerciseAssets");
+    this.dietSettings = t("dietSettings");
+    this.foodRules = t("foodRules");
+    this.foodCategories = t("foodCategories");
   }
 
   table(name: TableName): Table<unknown, unknown> {

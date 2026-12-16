@@ -195,4 +195,10 @@ export const CATEGORY_TA: Record<GroceryCategory, string> = {
   Pulses: "பருப்பு வகைகள்",
   "Rice and grains": "அரிசி & தானியங்கள்",
   "Cooking essentials": "சமையல் பொருட்கள்",
+  Poultry: "கோழி இறைச்சி",
+  Meat: "இறைச்சி",
+  "Fish and seafood": "மீன் & கடல் உணவு",
+  "Nuts and seeds": "நட்ஸ் & விதைகள்",
+  "Dried fruits": "உலர் பழங்கள்",
+  "Oils and fats": "எண்ணெய் & கொழுப்பு",
 };

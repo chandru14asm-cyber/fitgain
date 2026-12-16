@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Allergen, Micros } from "./diet/types";
 
 /* ------------------------------------------------------------------ */
 /* Shared                                                              */
@@ -27,6 +28,12 @@ export const GROCERY_CATEGORIES = [
   "Pulses",
   "Rice and grains",
   "Cooking essentials",
+  "Poultry",
+  "Meat",
+  "Fish and seafood",
+  "Nuts and seeds",
+  "Dried fruits",
+  "Oils and fats",
 ] as const;
 export const GroceryCategory = z.enum(GROCERY_CATEGORIES);
 export type GroceryCategory = z.infer<typeof GroceryCategory>;
@@ -138,6 +145,19 @@ export const Food = z.object({
   sourceType: SourceType,
   custom: z.boolean().default(false),
   notes: z.string().default(""),
+  /* ---- Food preferences upgrade (all optional so older rows stay valid) ---- */
+  /** food category id (see core/diet/categories); derived for older foods */
+  category: z.string().optional(),
+  subcategory: z.string().max(40).optional(),
+  allergens: z.array(Allergen).optional(),
+  /** per 100 g/ml; a missing key means "not known", never zero */
+  micros: Micros.optional(),
+  /** share of the bought weight you can eat (bones, shell, skin); undefined = all of it */
+  edibleFraction: z.number().min(0.1).max(1).optional(),
+  /** IFCT code or other reference id the nutrition came from */
+  sourceCode: z.string().optional(),
+  /** user photo for custom foods */
+  imageUri: z.string().optional(),
 });
 export type Food = z.infer<typeof Food>;
 

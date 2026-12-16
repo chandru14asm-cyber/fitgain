@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FitGainDB } from "./db";
 import { ALL_TABLES } from "./db";
 import type { ProgressPhoto } from "./types";
+import * as D from "./diet/types";
 import * as T from "./types";
 import * as T3 from "./types3";
 import { Profile, Targets } from "./types";
@@ -18,6 +19,7 @@ const ROW_SCHEMAS: Partial<Record<string, z.ZodType>> = {
   modes: T.LifeMode, planVersions: T.PlanVersion,
   journal: T3.JournalEntry, goals: T3.Goal, corrections: T3.CorrectionRecord,
   exerciseAssets: T.ExerciseAsset,
+  dietSettings: D.DietSettings, foodRules: D.FoodRule, foodCategories: D.CustomCategory,
 };
 
 export const BACKUP_FORMAT = "fitgain-backup";

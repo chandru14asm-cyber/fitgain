@@ -1,3 +1,4 @@
+import { ensureFoodCatalog } from "./catalogV7";
 import { ensureEquipment } from "../equipment";
 import type { FitGainDB } from "../db";
 import type { Food, Preferences, PriceEntry, Profile, Reminder, Targets } from "../types";
@@ -121,6 +122,7 @@ export async function ensureSeeded(db: FitGainDB): Promise<boolean> {
     const missing = EXERCISES.filter((e) => !have.has(e.id));
     if (missing.length) await db.exercises.bulkPut(missing);
     await ensureEquipment(db);
+    await ensureFoodCatalog(db, { legacyInstall: true });
     return false;
   }
   const { foods, recipes } = buildFoodDatabase();
@@ -139,5 +141,6 @@ export async function ensureSeeded(db: FitGainDB): Promise<boolean> {
     await db.meta.put({ key: "seedVersion", value: SEED_VERSION });
   });
   await ensureEquipment(db);
+  await ensureFoodCatalog(db, { legacyInstall: false });
   return true;
 }

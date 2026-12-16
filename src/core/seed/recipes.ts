@@ -7,7 +7,7 @@ import { recipeNutrition, round } from "../nutrition";
  * IFCT 2017, oil, and total cooked yield). These values are ESTIMATES: real
  * dishes vary with oil, water and portion size. Edit the recipe to match yours.
  */
-interface DishSpec {
+export interface DishSpec {
   id: string; // food id of the dish
   name: string;
   nameTa: string;
@@ -294,11 +294,11 @@ const D: DishSpec[] = [
   },
 ];
 
-export function buildRecipesAndDishes(baseFoods: Food[]): { recipes: Recipe[]; dishes: Food[] } {
+export function buildRecipesAndDishes(baseFoods: Food[], specs: DishSpec[] = D): { recipes: Recipe[]; dishes: Food[] } {
   const map = new Map(baseFoods.map((f) => [f.id, f]));
   const recipes: Recipe[] = [];
   const dishes: Food[] = [];
-  for (const d of D) {
+  for (const d of specs) {
     const ingredients: RecipeIngredient[] = d.ing.map(([foodId, qty, unit]) => {
       const f = map.get(foodId);
       if (!f) throw new Error(`Recipe ${d.id} uses unknown food ${foodId}`);
