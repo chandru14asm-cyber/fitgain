@@ -10,6 +10,7 @@ import type { ActivityLevel } from "@/core/types";
 import { run } from "@/state/ui";
 import { Button, Card, Input, Note, Row, Screen, T } from "./kit";
 import { useColors } from "./theme";
+import { Wizard } from "./onboarding/Wizard";
 
 const ACT: [ActivityLevel, string, string][] = [
   ["sedentary", "Sedentary", "Desk job, little walking"],
@@ -22,7 +23,9 @@ const ACT: [ActivityLevel, string, string][] = [
 export function Onboarding() {
   const starter = useLive(async (db) => ((await db.meta.get("starter"))?.value as string | undefined) ?? "original", []);
   if (!starter) return null;
-  return <OnboardingForm original={starter === "original"} />;
+  // a new profile gets the full 10-step setup; the original single-user form stays only for the existing owner profile
+  if (starter !== "original") return <Wizard />;
+  return <OnboardingForm original />;
 }
 
 function OnboardingForm({ original }: { original: boolean }) {
