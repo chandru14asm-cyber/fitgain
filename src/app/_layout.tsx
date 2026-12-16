@@ -298,6 +298,9 @@ function App() {
           <Stack.Screen name="workout-session" options={{ presentation: "fullScreenModal", headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="exercise/[id]" options={{ title: "Exercise" }} />
           <Stack.Screen name="exercise-library" options={{ title: "Exercise library" }} />
+          <Stack.Screen name="media-downloads" options={{ title: "Video downloads" }} />
+          <Stack.Screen name="media-import" options={{ title: "Import licensed clips" }} />
+          <Stack.Screen name="media-settings" options={{ title: "Video and voice settings" }} />
           <Stack.Screen name="lib-exercise/[id]" options={{ title: "Exercise" }} />
           <Stack.Screen name="exercise-demo/[id]" options={{ title: "Demonstration" }} />
           <Stack.Screen name="health-report" options={{ title: "Health report" }} />
