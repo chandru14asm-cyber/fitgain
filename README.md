@@ -345,5 +345,5 @@ Not verified: nothing was tested on a real phone. Video playback, picture-in-pic
 - Equipment is drawn with the figure: dumbbells, barbell with plates, kettlebell, resistance band, bench, pull-up bar, and a cable machine with seat and handle.
 - Settings: "Show the line diagram instead" switches back to the 2D animation (saved in media settings as `figure3d`). If a phone cannot start 3D graphics, the 2D animation is shown automatically.
 - Code: `src/core/three/rig.ts` (pure pose-to-3D rig, gear rules, tested in `tests/unit/rig3d.test.ts`), `src/ui/media/figureScene.ts`, `src/ui/media/Figure3D.tsx`.
-- The exercise library list is grouped into sections: Warm-up, Strength (bodyweight, dumbbell, barbell, kettlebell, band, gym machine), Cardio, Mobility and stretching, Cool-down.
+- The exercise library list is grouped into sections: Warm-up, Strength (bodyweight, dumbbell, barbell, kettlebell, band, gym machine), Cardio, Mobility and stretching, Cool-down. 2.4.1: one row of section tabs plus quick chips; all other filters (type, level, muscle, equipment, place, goal) sit behind a Filters button; the offline-save card moved to the bottom.
 - Checked in a desktop browser preview only. Not tested on a real phone; the iOS build needs a new Codemagic run because expo-gl is a new native module.

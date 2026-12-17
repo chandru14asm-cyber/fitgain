@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { ScrollView, TextInput, View } from "react-native";
 import { router, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getDB } from "@/core/db";
@@ -25,18 +25,20 @@ const GEAR_FILTERS: (EquipmentType | "all")[] = ["all", "bodyweight", "dumbbell"
 const gearLabel = (k: EquipmentType | "all") => (k === "all" ? "Any equipment" : k === "bodyweight" ? "No equipment" : k === "other" ? "Gym machine" : EQUIPMENT_LABEL[k] ?? k);
 
 /** Sections in workout order: warm up, train, stretch, cool down. */
-const SECTIONS: { title: string; cats: LibCategory[] }[] = [
-  { title: "Warm-up", cats: ["warmup"] },
-  { title: "Strength", cats: ["bodyweight", "dumbbell", "barbell", "kettlebell", "band", "machine"] },
-  { title: "Cardio", cats: ["cardio"] },
-  { title: "Mobility and stretching", cats: ["mobility", "stretching"] },
-  { title: "Cool-down", cats: ["cooldown"] },
+const SECTIONS: { title: string; short: string; cats: LibCategory[] }[] = [
+  { title: "Warm-up", short: "Warm-up", cats: ["warmup"] },
+  { title: "Strength", short: "Strength", cats: ["bodyweight", "dumbbell", "barbell", "kettlebell", "band", "machine"] },
+  { title: "Cardio", short: "Cardio", cats: ["cardio"] },
+  { title: "Mobility and stretching", short: "Stretching", cats: ["mobility", "stretching"] },
+  { title: "Cool-down", short: "Cool-down", cats: ["cooldown"] },
 ];
 
 export default function ExerciseLibrary() {
   const c = useColors();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<LibCategory | "all">("all");
+  const [sec, setSec] = useState<string>("all");
+  const [showFilters, setShowFilters] = useState(false);
   const [diff, setDiff] = useState<Difficulty | "all">("all");
   const [muscle, setMuscle] = useState<MuscleGroup | "all">("all");
   const [loc, setLoc] = useState<LibLocation | "all">("all");
@@ -58,11 +60,14 @@ export default function ExerciseLibrary() {
   const assets = useMemo(() => new Map((d?.assets ?? []).map((a) => [a.id, a])), [d]);
   const list = useMemo(() => filterLibrary({ query: q, category: cat, difficulty: diff, location: loc, objective: obj, equipment: gearKey, availableOnly: mine, gear: d?.gear, gymAccess: d?.gymAccess, favouritesOnly: favs, downloadedOnly: dl, assets })
     .filter((e) => muscle === "all" || groupsOf(e).includes(muscle))
+    .filter((e) => sec === "all" || SECTIONS.find((x) => x.title === sec)?.cats.includes(e.category))
     // "For you": only exercises that suit your equipment, place, level, limitations and dislikes, best first
     .filter((e) => !mine || d?.rank.has(e.id))
-    .sort((a, b) => (mine ? (d?.rank.get(a.id) ?? 999) - (d?.rank.get(b.id) ?? 999) : 0)), [q, cat, diff, muscle, loc, obj, gearKey, mine, favs, dl, d, assets]);
+    .sort((a, b) => (mine ? (d?.rank.get(a.id) ?? 999) - (d?.rank.get(b.id) ?? 999) : 0)), [q, cat, sec, diff, muscle, loc, obj, gearKey, mine, favs, dl, d, assets]);
   if (!d) return null;
   const st = storageSummary(d.assets);
+  const active = [cat !== "all", diff !== "all", muscle !== "all", gearKey !== "all", loc !== "all", obj !== "all"].filter(Boolean).length;
+  const clearFilters = () => { setCat("all"); setDiff("all"); setMuscle("all"); setGearKey("all"); setLoc("all"); setObj("all"); };
 
   const downloadAll = (ids: string[]) => {
     cancel.current = { cancelled: false };
@@ -77,42 +82,37 @@ export default function ExerciseLibrary() {
   return (
     <Screen>
       <Stack.Screen options={{ title: "Exercise library" }} />
-      <Card style={{ gap: 8 }}>
-        <Row style={{ justifyContent: "space-between" }}>
-          <View style={{ flex: 1 }}>
-            <T v="headline">Offline illustrations</T>
-            <T v="sub" c="text2">{st.count} of {st.total} saved · {formatBytes(st.bytes)} used on this phone</T>
-          </View>
-          <Badge label={st.count ? "Offline" : "Not saved"} tone={st.count ? "accent" : "muted"} />
-        </Row>
-        {prog ? (
-          <View style={{ gap: 6 }}>
-            <Bar value={prog.done} max={Math.max(1, prog.total)} />
-            <T v="sub" c="text2">Saving {prog.done} of {prog.total}: {prog.current}</T>
-            <Button small kind="secondary" title="Stop" onPress={() => { cancel.current.cancelled = true; }} />
-          </View>
-        ) : (
-          <Row gap={8}>
-            <View style={{ flex: 1 }}><Button small icon="download-outline" title={list.length === LIBRARY.length ? "Save all" : `Save these ${list.length}`} disabled={!list.length} onPress={() => downloadAll(list.map((e) => e.id))} /></View>
-            <View style={{ flex: 1 }}><Button small kind="secondary" icon="trash-outline" title="Delete saved" disabled={!st.count} onPress={() => run(async () => { const n = await deleteDownloads(getDB(), d.assets.filter((a) => a.downloaded).map((a) => a.id), assetIO); toast(`Removed ${n} from this phone`, "ok"); })} /></View>
-          </Row>
-        )}
-      </Card>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.card, borderRadius: 12, paddingHorizontal: 12, minHeight: 44 }}>
         <Ionicons name="search" size={18} color={c.text3} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search name, muscle or equipment" placeholderTextColor={c.text3} accessibilityLabel="Search exercises" style={{ flex: 1, color: c.text, fontSize: 16 }} clearButtonMode="while-editing" autoCorrect={false} />
       </View>
-      <Segmented scroll value={cat} onChange={setCat} options={[{ key: "all", label: "All" }, ...LIB_CATEGORIES.map((k) => ({ key: k, label: CATEGORY_LABEL[k] }))]} />
-      <Row gap={6} wrap>
+      <Segmented scroll value={sec} onChange={setSec} options={[{ key: "all", label: "All" }, ...SECTIONS.map((x) => ({ key: x.title, label: x.short }))]} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        <Chip label={active ? `Filters (${active})` : "Filters"} icon="options-outline" on={showFilters || active > 0} onPress={() => setShowFilters(!showFilters)} />
         <Chip label="For you" icon="barbell-outline" on={mine} onPress={() => setMine(!mine)} />
         <Chip label="Favourites" icon="heart" on={favs} onPress={() => setFavs(!favs)} />
-        <Chip label="Saved offline" icon="cloud-done-outline" on={dl} onPress={() => setDl(!dl)} />
-      </Row>
-      <Segmented scroll value={diff} onChange={setDiff} options={DIFFS} />
-      <Segmented scroll value={muscle} onChange={setMuscle} options={[{ key: "all", label: "Any muscle" }, ...MUSCLE_GROUPS.map((m) => ({ key: m, label: m }))]} />
-      <Segmented scroll value={gearKey} onChange={setGearKey} options={GEAR_FILTERS.map((k) => ({ key: k, label: gearLabel(k) }))} />
-      <Segmented scroll value={loc} onChange={setLoc} options={(["all", ...LOCATIONS_LIB] as const).map((k) => ({ key: k, label: LOC_LABEL[k] }))} />
-      <Segmented scroll value={obj} onChange={setObj} options={(["all", ...OBJECTIVES] as const).map((k) => ({ key: k, label: OBJ_LABEL[k] }))} />
+        <Chip label="Saved" icon="cloud-done-outline" on={dl} onPress={() => setDl(!dl)} />
+      </ScrollView>
+      {showFilters && (
+        <Card style={{ gap: 10 }}>
+          <T v="sub" c="text2">Type</T>
+          <Segmented scroll value={cat} onChange={setCat} options={[{ key: "all", label: "Any type" }, ...LIB_CATEGORIES.map((k) => ({ key: k, label: CATEGORY_LABEL[k] }))]} />
+          <T v="sub" c="text2">Level</T>
+          <Segmented scroll value={diff} onChange={setDiff} options={DIFFS} />
+          <T v="sub" c="text2">Muscle</T>
+          <Segmented scroll value={muscle} onChange={setMuscle} options={[{ key: "all", label: "Any muscle" }, ...MUSCLE_GROUPS.map((m) => ({ key: m, label: m }))]} />
+          <T v="sub" c="text2">Equipment</T>
+          <Segmented scroll value={gearKey} onChange={setGearKey} options={GEAR_FILTERS.map((k) => ({ key: k, label: gearLabel(k) }))} />
+          <T v="sub" c="text2">Place</T>
+          <Segmented scroll value={loc} onChange={setLoc} options={(["all", ...LOCATIONS_LIB] as const).map((k) => ({ key: k, label: LOC_LABEL[k] }))} />
+          <T v="sub" c="text2">Goal</T>
+          <Segmented scroll value={obj} onChange={setObj} options={(["all", ...OBJECTIVES] as const).map((k) => ({ key: k, label: OBJ_LABEL[k] }))} />
+          <Row gap={8}>
+            <View style={{ flex: 1 }}><Button small kind="secondary" title="Clear filters" disabled={!active} onPress={clearFilters} /></View>
+            <View style={{ flex: 1 }}><Button small title={`Show ${list.length}`} onPress={() => setShowFilters(false)} /></View>
+          </Row>
+        </Card>
+      )}
       <T v="sub" c="text2">{list.length} of {LIBRARY.length} exercises</T>
       {list.length === 0 ? <Empty icon="search-outline" title="No exercises match" body="Try clearing a filter." /> : (
         <View style={{ gap: 14 }}>
@@ -142,6 +142,27 @@ export default function ExerciseLibrary() {
           })}
         </View>
       )}
+      <Card style={{ gap: 8 }}>
+        <Row style={{ justifyContent: "space-between" }}>
+          <View style={{ flex: 1 }}>
+            <T v="headline">Offline illustrations</T>
+            <T v="sub" c="text2">{st.count} of {st.total} saved · {formatBytes(st.bytes)} used on this phone</T>
+          </View>
+          <Badge label={st.count ? "Offline" : "Not saved"} tone={st.count ? "accent" : "muted"} />
+        </Row>
+        {prog ? (
+          <View style={{ gap: 6 }}>
+            <Bar value={prog.done} max={Math.max(1, prog.total)} />
+            <T v="sub" c="text2">Saving {prog.done} of {prog.total}: {prog.current}</T>
+            <Button small kind="secondary" title="Stop" onPress={() => { cancel.current.cancelled = true; }} />
+          </View>
+        ) : (
+          <Row gap={8}>
+            <View style={{ flex: 1 }}><Button small icon="download-outline" title={list.length === LIBRARY.length ? "Save all" : `Save these ${list.length}`} disabled={!list.length} onPress={() => downloadAll(list.map((e) => e.id))} /></View>
+            <View style={{ flex: 1 }}><Button small kind="secondary" icon="trash-outline" title="Delete saved" disabled={!st.count} onPress={() => run(async () => { const n = await deleteDownloads(getDB(), d.assets.filter((a) => a.downloaded).map((a) => a.id), assetIO); toast(`Removed ${n} from this phone`, "ok"); })} /></View>
+          </Row>
+        )}
+      </Card>
       <Note icon="information-circle-outline">Demonstrations are FitGain's own 3D figure and line diagrams, drawn on the phone. They are not filmed videos. Saving keeps the diagrams on this phone; nothing is downloaded from the internet.</Note>
     </Screen>
   );

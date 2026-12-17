@@ -2,14 +2,14 @@
   "expo": {
     "name": "FitGain",
     "slug": "fitgain",
-    "version": "2.4.0",
+    "version": "2.4.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "fitgain",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.fitgain.app",
-      "buildNumber": "24",
+      "buildNumber": "25",
       "supportsTablet": false,
       "icon": "./assets/images/icon.png",
       "config": {
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "com.fitgain.app",
-      "versionCode": 24,
+      "versionCode": 25,
       "adaptiveIcon": {
         "backgroundColor": "#059669",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
