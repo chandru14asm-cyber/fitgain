@@ -72,6 +72,8 @@ export const MediaSettings = z.object({
   preferredAngle: z.enum(MEDIA_ANGLES).default("side"),
   downloadQuality: z.enum(MEDIA_QUALITIES).default("standard"),
   wifiOnly: z.boolean().default(true),
+  /** show FitGain's 3D muscle figure (all angles); off = the flat line diagram (side view) */
+  figure3d: z.boolean().default(true),
   voice: z.object({
     enabled: z.boolean().default(false),
     /** independent of videoMuted */

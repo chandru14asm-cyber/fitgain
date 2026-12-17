@@ -24,6 +24,15 @@ const OBJ_LABEL: Record<LibObjective | "all", string> = { all: "Any goal", stren
 const GEAR_FILTERS: (EquipmentType | "all")[] = ["all", "bodyweight", "dumbbell", "barbell", "kettlebell", "band", "bench", "pullup_bar", "other"];
 const gearLabel = (k: EquipmentType | "all") => (k === "all" ? "Any equipment" : k === "bodyweight" ? "No equipment" : k === "other" ? "Gym machine" : EQUIPMENT_LABEL[k] ?? k);
 
+/** Sections in workout order: warm up, train, stretch, cool down. */
+const SECTIONS: { title: string; cats: LibCategory[] }[] = [
+  { title: "Warm-up", cats: ["warmup"] },
+  { title: "Strength", cats: ["bodyweight", "dumbbell", "barbell", "kettlebell", "band", "machine"] },
+  { title: "Cardio", cats: ["cardio"] },
+  { title: "Mobility and stretching", cats: ["mobility", "stretching"] },
+  { title: "Cool-down", cats: ["cooldown"] },
+];
+
 export default function ExerciseLibrary() {
   const c = useColors();
   const [q, setQ] = useState("");
@@ -106,18 +115,34 @@ export default function ExerciseLibrary() {
       <Segmented scroll value={obj} onChange={setObj} options={(["all", ...OBJECTIVES] as const).map((k) => ({ key: k, label: OBJ_LABEL[k] }))} />
       <T v="sub" c="text2">{list.length} of {LIBRARY.length} exercises</T>
       {list.length === 0 ? <Empty icon="search-outline" title="No exercises match" body="Try clearing a filter." /> : (
-        <Group>
-          {list.map((e) => {
-            const a = assets.get(e.id);
+        <View style={{ gap: 14 }}>
+          {SECTIONS.map((sec) => {
+            const cats = sec.cats.filter((k) => list.some((e) => e.category === k));
+            if (!cats.length) return null;
             return (
-              <ListItem key={e.id} title={e.name} subtitle={`${CATEGORY_LABEL[e.category]} · ${e.primary.join(", ")} · ${e.difficulty}`}
-                right={<Row gap={6}>{a?.favourite && <Ionicons name="heart" size={16} color={c.danger} />}{a?.downloaded && <Ionicons name="cloud-done-outline" size={16} color={c.accent} />}</Row>}
-                onPress={() => router.push({ pathname: "/lib-exercise/[id]", params: { id: e.id } })} />
+              <View key={sec.title} style={{ gap: 8 }}>
+                <T v="title2">{sec.title}</T>
+                {cats.map((k) => {
+                  const items = list.filter((e) => e.category === k);
+                  return (
+                    <Group key={k} title={`${CATEGORY_LABEL[k]} (${items.length})`}>
+                      {items.map((e) => {
+                        const a = assets.get(e.id);
+                        return (
+                          <ListItem key={e.id} title={e.name} subtitle={`${e.primary.join(", ")} · ${e.difficulty}`}
+                            right={<Row gap={6}>{a?.favourite && <Ionicons name="heart" size={16} color={c.danger} />}{a?.downloaded && <Ionicons name="cloud-done-outline" size={16} color={c.accent} />}</Row>}
+                            onPress={() => router.push({ pathname: "/lib-exercise/[id]", params: { id: e.id } })} />
+                        );
+                      })}
+                    </Group>
+                  );
+                })}
+              </View>
             );
           })}
-        </Group>
+        </View>
       )}
-      <Note icon="information-circle-outline">The diagrams are simple original drawings of the start and end positions, made for FitGain. There is no video. Saving them keeps a copy on this phone; nothing is downloaded from the internet.</Note>
+      <Note icon="information-circle-outline">Demonstrations are FitGain's own 3D figure and line diagrams, drawn on the phone. They are not filmed videos. Saving keeps the diagrams on this phone; nothing is downloaded from the internet.</Note>
     </Screen>
   );
 }

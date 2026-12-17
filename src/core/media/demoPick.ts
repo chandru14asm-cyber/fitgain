@@ -21,7 +21,7 @@ export function videoUri(m: ExerciseMedia): { uri: string; offline: boolean } | 
  * (downloaded copy, then preferred quality), otherwise the built-in animation (side view only),
  * otherwise an honest "no video yet" reason. Never substitutes another angle silently.
  */
-export function pickDemo(ex: LibExercise, media: ExerciseMedia[], kind: MediaKind, angle: MediaAngle, quality: MediaQuality = "standard"): DemoChoice {
+export function pickDemo(ex: LibExercise, media: ExerciseMedia[], kind: MediaKind, angle: MediaAngle, quality: MediaQuality = "standard", threeD = false): DemoChoice {
   const clips = media.filter((m) => m.exerciseId === ex.id && m.source === "video" && m.kind === kind && m.angle === angle && videoUri(m));
   if (clips.length) {
     const rank = (m: ExerciseMedia) => (m.localPath ? 0 : 10) + (m.quality === quality ? 0 : 1);
@@ -29,7 +29,7 @@ export function pickDemo(ex: LibExercise, media: ExerciseMedia[], kind: MediaKin
     const v = videoUri(best)!;
     return { type: "video", media: best, ...v };
   }
-  if (angle === "side") {
+  if (angle === "side" || threeD) {
     if (kind === "mistake") return ex.mistakePoses ? { type: "animation", variant: "mistake" } : { type: "none", reason: "No common-mistake demonstration is available for this exercise yet." };
     return { type: "animation", variant: "demo" };
   }
@@ -37,6 +37,6 @@ export function pickDemo(ex: LibExercise, media: ExerciseMedia[], kind: MediaKin
 }
 
 /** Angles to offer in the selector: every angle is listed, with whether it has something to show. */
-export function angleOptions(ex: LibExercise, media: ExerciseMedia[], kind: MediaKind): { angle: MediaAngle; available: boolean }[] {
-  return (["front", "side", "rear"] as MediaAngle[]).map((angle) => ({ angle, available: pickDemo(ex, media, kind, angle).type !== "none" }));
+export function angleOptions(ex: LibExercise, media: ExerciseMedia[], kind: MediaKind, threeD = false): { angle: MediaAngle; available: boolean }[] {
+  return (["front", "side", "rear"] as MediaAngle[]).map((angle) => ({ angle, available: pickDemo(ex, media, kind, angle, "standard", threeD).type !== "none" }));
 }

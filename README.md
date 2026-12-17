@@ -337,3 +337,13 @@ What's in it:
 Missing assets (honest status): **no filmed videos exist yet.** All 350 clip slots are empty: 74 exercises × (front, side and rear demo, plus correct-form and common-mistake clips). Front and rear views are missing completely, because the built-in animations are side view only. Download manager → Missing videos lists them all. Adaptive streaming works only for .m3u8 clips added through a manifest. No server is set up.
 
 Not verified: nothing was tested on a real phone. Video playback, picture-in-picture, background behaviour, the text-to-speech voices (especially Tamil) and downloads on real networks still need a phone test. Screens and logic were checked in tests (376) and a browser preview. iOS needs a new Codemagic build, and expo-video, PiP and the audio background mode have not been built for iOS yet.
+
+## 3D exercise figure and library sections (version 2.4.0, build 24)
+
+- Every library exercise (all 74, including warm-ups, stretches and cool-downs) now plays on an original 3D muscular figure drawn in the app with three.js on expo-gl. It is a stylised mannequin built from the existing 2D poses, not a filmed video and not an anatomical model. Nothing is downloaded; it works offline.
+- Front, side and rear buttons pick the view; drag sideways to turn the figure. Main muscles are green, helping muscles orange, the rest grey.
+- Equipment is drawn with the figure: dumbbells, barbell with plates, kettlebell, resistance band, bench, pull-up bar, and a cable machine with seat and handle.
+- Settings: "Show the line diagram instead" switches back to the 2D animation (saved in media settings as `figure3d`). If a phone cannot start 3D graphics, the 2D animation is shown automatically.
+- Code: `src/core/three/rig.ts` (pure pose-to-3D rig, gear rules, tested in `tests/unit/rig3d.test.ts`), `src/ui/media/figureScene.ts`, `src/ui/media/Figure3D.tsx`.
+- The exercise library list is grouped into sections: Warm-up, Strength (bodyweight, dumbbell, barbell, kettlebell, band, gym machine), Cardio, Mobility and stretching, Cool-down.
+- Checked in a desktop browser preview only. Not tested on a real phone; the iOS build needs a new Codemagic run because expo-gl is a new native module.

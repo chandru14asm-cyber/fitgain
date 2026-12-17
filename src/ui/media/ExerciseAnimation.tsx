@@ -8,14 +8,18 @@ import { T } from "../kit";
 import { useColors } from "../theme";
 import { SeekBar } from "./SeekBar";
 import { SpeedChips } from "./SpeedChips";
+import { Figure3D } from "./Figure3D";
+import type { LibExercise } from "@/core/library/catalog";
 
 /**
  * FitGain's own animated diagram: loops start -> movement -> end -> back, with play/pause, speed and seek.
  * It is labelled as a diagram so nobody mistakes it for a filmed video.
  */
-export function ExerciseAnimation({ timeline, prop, name, autoplay = true, speed: speed0 = 1, onSpeedChange, caption, tone = "demo", compact }: {
+export function ExerciseAnimation({ timeline, prop, name, autoplay = true, speed: speed0 = 1, onSpeedChange, caption, tone = "demo", compact, exercise, angle = "side", threeD, onNo3D, onToggle3D }: {
   timeline: Timeline; prop: Prop; name: string; autoplay?: boolean; speed?: number; onSpeedChange?: (s: number) => void;
   caption?: string; tone?: "demo" | "mistake"; compact?: boolean;
+  /** 3D muscle figure (needs the exercise); falls back to the line diagram */
+  exercise?: LibExercise; angle?: "front" | "side" | "rear"; threeD?: boolean; onNo3D?: () => void; onToggle3D?: () => void;
 }) {
   const c = useColors();
   const [playing, setPlaying] = useState(autoplay);
@@ -48,14 +52,18 @@ export function ExerciseAnimation({ timeline, prop, name, autoplay = true, speed
   return (
     <View style={{ gap: 8 }}>
       <View accessible accessibilityLabel={`${name}: ${frame.label}. Animated diagram`} style={{ backgroundColor: c.cardAlt, borderRadius: 14, padding: 8, borderWidth: tone === "mistake" ? 1 : 0, borderColor: c.danger }}>
-        <Svg width="100%" height={compact ? 150 : 230} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid meet">
+        {threeD && exercise ? (
+          <Figure3D exercise={exercise} pose={frame.pose} angle={angle} height={compact ? 190 : 280} onUnsupported={onNo3D} />
+        ) : (
+          <Svg width="100%" height={compact ? 150 : 230} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid meet">
           {poseShapes(frame.pose, prop).map((s, i) => s.t === "line"
             ? <Line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={i === 0 ? c.text3 : stroke} strokeWidth={s.w} strokeOpacity={s.o} strokeLinecap="round" strokeDasharray={s.dash ? "3 2" : undefined} />
             : <Circle key={i} cx={s.cx} cy={s.cy} r={s.r} stroke={stroke} strokeWidth={3} fill="none" strokeOpacity={s.o} />)}
-        </Svg>
+          </Svg>
+        )}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 4 }}>
           <T v="sub" c={tone === "mistake" ? "danger" : "accent"} style={{ fontWeight: "700" }}>{frame.label}</T>
-          <T v="caption" c="text3">Side view · animated diagram, not a filmed video</T>
+          <T v="caption" c="text3">{threeD && exercise ? `${angle[0].toUpperCase()}${angle.slice(1)} view · 3D figure, drag to turn · not a filmed video` : "Side view · animated diagram, not a filmed video"}</T>
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -69,6 +77,12 @@ export function ExerciseAnimation({ timeline, prop, name, autoplay = true, speed
         <T v="caption" c="text2">{cycleSeconds(timeline, speed).toFixed(1)} s</T>
       </View>
       <SpeedChips value={speed} onChange={changeSpeed} />
+      {exercise && onToggle3D && (
+        <Pressable accessibilityRole="button" onPress={onToggle3D} style={{ alignSelf: "flex-start", paddingVertical: 4 }}>
+          <T v="caption" c="accent" style={{ fontWeight: "600" }}>{threeD ? "Show the line diagram instead" : "Show the 3D figure"}</T>
+        </Pressable>
+      )}
+      {threeD && exercise && <T v="caption" c="text3">Green: main muscles · Orange: helping muscles · Grey: others</T>}
       {reduced && <T v="caption" c="text3">Reduce Motion is on, so the animation starts paused. Press play to watch.</T>}
       {caption ? <T v="callout" c="text2">{caption}</T> : null}
     </View>
