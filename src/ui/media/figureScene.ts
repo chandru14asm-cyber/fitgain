@@ -32,8 +32,9 @@ export class FigureScene {
   extent = 1;
 
   constructor(private ex: LibExercise, start: Pose, private colors: FigureColors, private body?: GlbBody) {
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, 1.6));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    // the Blender body uses toon shading, which needs softer fill light so its shadow tones show
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, body ? 0.9 : 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, body ? 1.9 : 2.2);
     key.position.set(2, 4, 3);
     this.scene.add(key);
     const rim = new THREE.DirectionalLight(0xffffff, 0.8);

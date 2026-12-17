@@ -16,22 +16,23 @@ for o in list(bpy.data.objects):
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 DATA, OUT = argv[0], argv[1]
-PREVIEW = argv[2] if len(argv) > 2 else None
+PREVIEW = argv[2] if len(argv) > 2 and argv[2] != "-" else None
+VARIANT = argv[3] if len(argv) > 3 else "classic"   # classic: peach skin, navy briefs; gold: golden skin, grey shorts
 
 # ---------- body shape: lean, defined, athletic adult man ----------
 MUSCLE, WEIGHT = 1.0, 0.22          # MakeHuman macro values (0.5 = average)
 EXTRA = {                             # local modifiers, all CC0 MakeHuman targets
     "stomach/stomach-tone-incr": 1.0,
-    "stomach/stomach-pregnant-decr": 0.4,
-    "torso/torso-vshape-incr": 0.4,
-    "torso/torso-muscle-pectoral-incr": 0.5,
-    "torso/torso-muscle-dorsi-incr": 0.35,
-    "torso/measure-waist-circ-decr": 0.3,
-    "arms/l-upperarm-muscle-incr": 0.5, "arms/r-upperarm-muscle-incr": 0.5,
-    "arms/l-upperarm-shoulder-muscle-incr": 0.55, "arms/r-upperarm-shoulder-muscle-incr": 0.55,
-    "arms/l-lowerarm-muscle-incr": 0.3, "arms/r-lowerarm-muscle-incr": 0.3,
-    "legs/l-upperleg-muscle-incr": 0.5, "legs/r-upperleg-muscle-incr": 0.5,
-    "legs/l-lowerleg-muscle-incr": 0.3, "legs/r-lowerleg-muscle-incr": 0.3,
+    "stomach/stomach-pregnant-decr": 0.6,
+    "torso/torso-vshape-incr": 0.5,
+    "torso/torso-muscle-pectoral-incr": 0.85,
+    "torso/torso-muscle-dorsi-incr": 0.6,
+    "torso/measure-waist-circ-decr": 0.45,
+    "arms/l-upperarm-muscle-incr": 0.8, "arms/r-upperarm-muscle-incr": 0.8,
+    "arms/l-upperarm-shoulder-muscle-incr": 0.8, "arms/r-upperarm-shoulder-muscle-incr": 0.8,
+    "arms/l-lowerarm-muscle-incr": 0.6, "arms/r-lowerarm-muscle-incr": 0.6,
+    "legs/l-upperleg-muscle-incr": 0.75, "legs/r-upperleg-muscle-incr": 0.75,
+    "legs/l-lowerleg-muscle-incr": 0.6, "legs/r-lowerleg-muscle-incr": 0.6,
 }
 
 def parse_obj(path):
@@ -94,6 +95,28 @@ def centre(g):
 ground = centre("joint-ground").z
 bco[:, 2] -= ground
 
+# ---------- carve a six-pack and chest line (small inward dents on the front of the stomach) ----------
+def carve(bco, body):
+    P = bco[body]
+    navel = centre("joint-spine-4").z + 0.005
+    zc = centre("joint-spine-1").z
+    front_y = np.percentile(P[(np.abs(P[:, 0]) < 0.05) & (P[:, 2] > navel - 0.05) & (P[:, 2] < zc)][:, 1], 10)
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    zlo, zhi = navel - 0.06, zc - 0.035
+    on = (np.abs(x) < 0.095) & (z > zlo) & (z < zhi) & (y < front_y + 0.045)
+    g = np.exp(-(x / 0.006) ** 2)                      # line down the middle
+    for k in np.linspace(zlo + 0.07, zhi - 0.015, 3):   # three cross lines
+        g = np.maximum(g, 0.8 * np.exp(-((z - k) / 0.007) ** 2) * (np.abs(x) < 0.085))
+    g = np.maximum(g, 0.9 * np.exp(-((np.abs(x) - 0.088) / 0.008) ** 2))   # outer edge of the abs
+    d = 0.0055 * g * on
+    bco[body, 1] += d                                    # +Y is into the body (front faces -Y)
+    # lower edge of the chest
+    chest_z = zc + 0.02
+    on2 = (np.abs(x) < 0.16) & (np.abs(z - (chest_z + 0.03 * (np.abs(x) / 0.16) ** 2)) < 0.02) & (y < front_y + 0.06)
+    bco[body, 1] += 0.004 * on2 * np.exp(-((z - chest_z - 0.03 * (np.abs(x) / 0.16) ** 2) / 0.008) ** 2)
+    print("SAITAMA joints", {k: round(centre(k).z, 3) for k in ["joint-pelvis", "joint-spine-4", "joint-spine-3", "joint-spine-2", "joint-spine-1", "joint-neck"]})
+    print("SAITAMA carved", int(on.sum()), int(on2.sum()), "navel", round(navel, 3), "chest", round(zc, 3))
+
 # ---------- mesh: body and eyes only ----------
 keep = [(f, g) for f, g in faces if g in ("body", "helper-l-eye", "helper-r-eye")]
 mesh = bpy.data.meshes.new("Saitama")
@@ -154,8 +177,8 @@ def mat(name, rgb, rough=0.6):
     bsdf.inputs["Base Color"].default_value = (*rgb, 1)
     bsdf.inputs["Roughness"].default_value = rough
     return m
-SKIN = (0.80, 0.56, 0.44)
-mats = {"skin": mat("skin", SKIN, 0.55), "brief": mat("brief", (0.03, 0.04, 0.16), 0.8), "eye": mat("eye", (0.92, 0.92, 0.9), 0.3)}
+SKIN = (0.93, 0.74, 0.64) if VARIANT == "classic" else (0.96, 0.70, 0.13)
+mats = {"skin": mat("skin", SKIN, 0.55), "brief": mat("brief", (0.03, 0.04, 0.16) if VARIANT == "classic" else (0.16, 0.16, 0.18), 0.8), "eye": mat("eye", (0.92, 0.92, 0.9), 0.3)}
 REGIONS = ["delt_front", "delt_side", "chest", "biceps", "forearm_f", "abs", "obliques", "hip_flexors", "quads", "adductors", "calf_f",
            "traps", "delt_rear", "lats", "mid_back", "triceps", "forearm_b", "lower_back", "glutes", "hamstrings", "calves"]
 for r in REGIONS:
@@ -180,7 +203,12 @@ def region_for(face):
     ax = abs(c.x)
     # briefs: from the waist band down to just below the crotch, cut higher on the hips at the side
     side_lift = 0.75 * max(0.0, ax - 0.045) + 2.2 * max(0.0, ax - 0.11) ** 2
-    if d in ("hips", "thigh_l", "thigh_r", "spine") and crotch_z + side_lift < c.z < waist_band and ax < 0.2:
+    if VARIANT == "gold":
+        knee = bhead("shin_l").z
+        hem = knee + 0.55 * (crotch_z + 0.09 - knee)
+        if d in ("hips", "thigh_l", "thigh_r", "spine") and hem < c.z < waist_band:
+            return "brief"
+    elif d in ("hips", "thigh_l", "thigh_r", "spine") and crotch_z + side_lift < c.z < waist_band and ax < 0.2:
         return "brief"
     base = d.rstrip("_lr") if d.endswith(("_l", "_r")) else d
     if base in ("head", "neck"): return "rg_traps" if (back and c.z < bhead("head").z - 0.02 and ax > 0.03) else "skin"
@@ -216,9 +244,18 @@ def region_for(face):
     return "skin"
 # finer faces around the briefs so their edges are smooth, not stepped
 bm = bmesh.new(); bm.from_mesh(mesh)
-band = [e for e in bm.edges if all(crotch_z - 0.12 < v.co.z < waist_band + 0.06 and abs(v.co.x) < 0.24 for v in e.verts)]
+band = [] if VARIANT == "gold" else [e for e in bm.edges if all(crotch_z - 0.12 < v.co.z < waist_band + 0.06 and abs(v.co.x) < 0.24 for v in e.verts)]
 bmesh.ops.subdivide_edges(bm, edges=band, cuts=2, use_grid_fill=True)
+torso_front = [e for e in bm.edges if all(waist_band - 0.04 < v.co.z < chest.z + 0.16 and abs(v.co.x) < 0.2 and v.co.y < chest.y - 0.02 for v in e.verts)]
+bmesh.ops.subdivide_edges(bm, edges=torso_front, cuts=2, use_grid_fill=True)
 bm.to_mesh(mesh); bm.free(); mesh.update()
+eye_set_pre = set(eye_ids)
+coords = np.array([v.co[:] for v in mesh.vertices])
+body_ids = np.array([i for i in range(len(coords)) if i not in eye_set_pre])
+carve(coords, body_ids)
+for i in body_ids:
+    mesh.vertices[i].co = coords[i]
+mesh.update()
 nverts = len(mesh.vertices)
 dominant = np.full(nverts, -1); best = np.zeros(nverts)
 gi = {g.index: g.name for g in obj.vertex_groups}

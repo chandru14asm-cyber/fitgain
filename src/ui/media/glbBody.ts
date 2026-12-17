@@ -57,6 +57,17 @@ function ensureTextDecoder() {
   g.TextDecoder = Utf8Decoder;
 }
 
+let ramp: THREE.DataTexture | null = null;
+/** Three light steps (shadow, mid, lit) for the toon look. */
+function toonRamp() {
+  if (!ramp) {
+    ramp = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+    ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+    ramp.needsUpdate = true;
+  }
+  return ramp;
+}
+
 export function parseGlb(bytes: ArrayBuffer): Promise<GLTF> {
   ensureTextDecoder();
   return new Promise((resolve, reject) => new GLTFLoader().parse(bytes, "", resolve, reject));
@@ -74,8 +85,10 @@ export class GlbBody {
   /** our rig's "L" joints sit at +z; this maps them onto the model's bone suffix. */
   private sideFor: Record<"L" | "R", Side> = { L: "l", R: "r" };
 
-  constructor(gltf: GLTF) {
+  constructor(gltf: GLTF, opts: { toon?: boolean } = {}) {
     const model = cloneSkinned(gltf.scene);
+    const toon = opts.toon ?? true;
+    const outlines: THREE.SkinnedMesh[] = [];
     // the model faces +Z; FitGain's rig faces +X
     model.rotation.y = Math.PI / 2;
     this.root.add(model);
@@ -85,7 +98,9 @@ export class GlbBody {
       if (mesh.isMesh) {
         mesh.frustumCulled = false;
         const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
-          const c = (m as THREE.MeshStandardMaterial).clone();
+          const src = m as THREE.MeshStandardMaterial;
+          // anime-style flat shading: three tones instead of smooth light
+          const c = (toon ? new THREE.MeshToonMaterial({ color: src.color.clone(), gradientMap: toonRamp(), name: src.name }) : src.clone()) as THREE.MeshStandardMaterial;
           const reg = /^rg_(.+?)(\.\d+)?$/.exec(m.name)?.[1] as Region | undefined;
           if (reg && (REGIONS as readonly string[]).includes(reg)) {
             const list = this.regionMats.get(reg) ?? [];
@@ -96,8 +111,21 @@ export class GlbBody {
           return c;
         });
         mesh.material = Array.isArray(mesh.material) ? mats : mats[0];
+        if (toon && (mesh as THREE.SkinnedMesh).isSkinnedMesh) outlines.push(mesh as THREE.SkinnedMesh);
       }
     });
+    // dark ink outline: the same skinned body drawn slightly bigger, back faces only
+    for (const m of outlines) {
+      const ink = new THREE.MeshBasicMaterial({ color: 0x2a1f1c, side: THREE.BackSide });
+      ink.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed += normalize( objectNormal ) * 0.008;");
+      };
+      const ol = new THREE.SkinnedMesh(m.geometry, ink);
+      ol.bind(m.skeleton, m.bindMatrix);
+      ol.frustumCulled = false;
+      ol.position.copy(m.position); ol.quaternion.copy(m.quaternion); ol.scale.copy(m.scale);
+      m.parent!.add(ol);
+    }
     const missing = REQUIRED_BONES.filter((b) => !this.bones.has(b));
     if (missing.length) throw new Error(`3D model is missing bones: ${missing.join(", ")}`);
     this.root.updateMatrixWorld(true);
