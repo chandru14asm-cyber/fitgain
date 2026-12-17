@@ -63,7 +63,7 @@ export function ExerciseAnimation({ timeline, prop, name, autoplay = true, speed
         )}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 4 }}>
           <T v="sub" c={tone === "mistake" ? "danger" : "accent"} style={{ fontWeight: "700" }}>{frame.label}</T>
-          <T v="caption" c="text3">{threeD && exercise ? `${angle[0].toUpperCase()}${angle.slice(1)} view · 3D figure, drag to turn · not a filmed video` : "Side view · animated diagram, not a filmed video"}</T>
+          <T v="caption" c="text3">{threeD && exercise ? `${angle[0].toUpperCase()}${angle.slice(1)} view · Saitama 3D figure, drag to turn · not a filmed video` : "Side view · animated diagram, not a filmed video"}</T>
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

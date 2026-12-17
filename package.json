@@ -1,6 +1,6 @@
 {
   "name": "fitgain-native",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.1.2",

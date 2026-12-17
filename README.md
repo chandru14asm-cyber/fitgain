@@ -347,3 +347,11 @@ Not verified: nothing was tested on a real phone. Video playback, picture-in-pic
 - Code: `src/core/three/rig.ts` (pure pose-to-3D rig, gear rules, tested in `tests/unit/rig3d.test.ts`), `src/ui/media/figureScene.ts`, `src/ui/media/Figure3D.tsx`.
 - The exercise library list is grouped into sections: Warm-up, Strength (bodyweight, dumbbell, barbell, kettlebell, band, gym machine), Cardio, Mobility and stretching, Cool-down. 2.4.1: one row of section tabs plus quick chips; all other filters (type, level, muscle, equipment, place, goal) sit behind a Filters button; the offline-save card moved to the bottom.
 - Checked in a desktop browser preview only. Not tested on a real phone; the iOS build needs a new Codemagic run because expo-gl is a new native module.
+
+## Saitama 3D figure (version 2.5.0, build 26)
+
+- Exercise demos now use "Saitama", FitGain's own muscular figure with gold skin, grey shorts, anime-style flat shading and ink outlines. He plays all 74 library exercises with the equipment, and the worked muscles glow green (main) and orange (helpers). The person chose this look from two previews.
+- Built in Blender from the CC0 MakeHuman base body (MakeHuman/MPFB data files only; no MPFB code is shipped or run): `tools/blender/build_saitama.py`. Rebuild: `blender -b --factory-startup --python tools/blender/build_saitama.py -- <mpfb2>/src/mpfb/data assets/models/saitama.glb [preview_dir|-] gold`. `classic` gives peach skin with navy briefs.
+- Model contract for any replacement .glb: bones hips, spine, chest, neck, head, upperarm/forearm/hand/thigh/shin/foot with _l/_r; materials `rg_<region>` for muscle regions, other materials keep their colour. The app (`src/ui/media/glbBody.ts`) points each bone along FitGain's pose joints, so no animation clips are needed. A person can edit the model in their own Blender and export glTF binary with the same names.
+- If the model cannot load, the built-in capsule figure is used; if 3D cannot start, the line diagram.
+- He is an original figure (the person's nickname for him is Saitama); he is not a copy of any anime or brand character. Browser preview only; not tested on a phone.
