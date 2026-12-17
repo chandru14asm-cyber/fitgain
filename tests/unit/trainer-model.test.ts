@@ -6,13 +6,13 @@ import { liftPose } from "@/core/three/rig";
 import { GlbBody, parseGlb } from "@/ui/media/glbBody";
 
 const load = async () => {
-  const b = readFileSync("assets/models/saitama.glb");
+  const b = readFileSync("assets/models/trainer.glb");
   return parseGlb(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
 };
 
-describe("Saitama 3D model", () => {
+describe("Trainer 3D model", () => {
   it("has every bone and muscle region the app needs, and stays small", async () => {
-    expect(readFileSync("assets/models/saitama.glb").byteLength).toBeLessThan(3_000_000);
+    expect(readFileSync("assets/models/trainer.glb").byteLength).toBeLessThan(3_000_000);
     const body = new GlbBody(await load());
     const names = new Set<string>();
     body.root.traverse((o) => {

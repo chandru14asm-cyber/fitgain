@@ -8,7 +8,7 @@ import { CAMERA } from "@/core/three/rig";
 import { useColors, useScheme } from "../theme";
 import { cameraFor, FigureScene } from "./figureScene";
 import { GlbBody } from "./glbBody";
-import { loadSaitama } from "./saitamaModel";
+import { loadTrainer } from "./trainerModel";
 
 /**
  * FitGain's own 3D muscle figure, drawn live on the phone (no video files).
@@ -16,10 +16,10 @@ import { loadSaitama } from "./saitamaModel";
  * If the phone can't create a 3D view, onUnsupported lets the parent fall back
  * to the line diagram.
  */
-export function Figure3D({ exercise, pose, angle, height, onUnsupported, model = "saitama" }: {
+export function Figure3D({ exercise, pose, angle, height, onUnsupported, model = "trainer" }: {
   exercise: LibExercise; pose: Pose; angle: "front" | "side" | "rear"; height: number; onUnsupported?: () => void;
-  /** "saitama": the Blender-made body; "simple": the built-in capsule figure (also the fallback). */
-  model?: "saitama" | "simple";
+  /** "trainer": the Blender-made trainer model; "simple": the built-in capsule figure (also the fallback). */
+  model?: "trainer" | "simple";
 }) {
   const c = useColors();
   const dark = useScheme() === "dark";
@@ -47,8 +47,8 @@ export function Figure3D({ exercise, pose, angle, height, onUnsupported, model =
   const onContextCreate = async (gl: ExpoWebGLRenderingContext) => {
     const mine = ++gen.current;
     let body: GlbBody | undefined;
-    if (model === "saitama") {
-      try { body = new GlbBody(await loadSaitama()); } catch { body = undefined; }
+    if (model === "trainer") {
+      try { body = new GlbBody(await loadTrainer()); } catch { body = undefined; }
     }
     // a newer view replaced this one while the model was loading
     if (mine !== gen.current || gl.isContextLost?.()) return;

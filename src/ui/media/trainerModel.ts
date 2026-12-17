@@ -3,11 +3,11 @@ import { Platform } from "react-native";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { parseGlb } from "./glbBody";
 
-/** FitGain's demo figure "Saitama" (built in Blender from the CC0 MakeHuman body, see tools/blender). Loaded once, shared by every 3D view. */
+/** The demo trainer model: the person's rigged toon figure, converted for phones by tools/blender/build_trainer.py. Loaded once, shared by every 3D view. */
 let cached: Promise<GLTF> | null = null;
 
 async function readBytes(): Promise<ArrayBuffer> {
-  const asset = Asset.fromModule(require("../../../assets/models/saitama.glb"));
+  const asset = Asset.fromModule(require("../../../assets/models/trainer.glb"));
   await asset.downloadAsync();
   const uri = asset.localUri ?? asset.uri;
   if (Platform.OS === "web") return (await fetch(uri)).arrayBuffer();
@@ -15,7 +15,7 @@ async function readBytes(): Promise<ArrayBuffer> {
   return new File(uri).arrayBuffer();
 }
 
-export function loadSaitama(): Promise<GLTF> {
+export function loadTrainer(): Promise<GLTF> {
   if (!cached) cached = readBytes().then(parseGlb).catch((e) => { cached = null; throw e; });
   return cached;
 }

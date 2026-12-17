@@ -355,3 +355,11 @@ Not verified: nothing was tested on a real phone. Video playback, picture-in-pic
 - Model contract for any replacement .glb: bones hips, spine, chest, neck, head, upperarm/forearm/hand/thigh/shin/foot with _l/_r; materials `rg_<region>` for muscle regions, other materials keep their colour. The app (`src/ui/media/glbBody.ts`) points each bone along FitGain's pose joints, so no animation clips are needed. A person can edit the model in their own Blender and export glTF binary with the same names.
 - If the model cannot load, the built-in capsule figure is used; if 3D cannot start, the line diagram.
 - He is an original figure (the person's nickname for him is Saitama); he is not a copy of any anime or brand character. Browser preview only; not tested on a phone.
+
+## Your own trainer model for the demos (version 2.6.0, build 27)
+
+- The exercise demos now use the person's own rigged toon figure, `Fitness_Model_Rigged.blend` (bearded man, black shorts). It replaces the earlier MakeHuman-based Saitama (`tools/blender/build_saitama.py` is kept for reference).
+- `tools/blender/build_trainer.py` converts the .blend (saved by Blender 5.0.3, so run it with Blender 5.1+) into `assets/models/trainer.glb` (2.8 MB): body reduced from 169k to 34k vertices, red vest, ink overlays, lashes and shape keys left out so the worked muscles show, bones renamed to FitGain's contract, body skin split into `rg_<region>` materials, toon shader nodes replaced with plain colours (the app re-applies 3-step toon shading and an ink outline).
+- The app poses the model from the same pose data as before (`src/ui/media/glbBody.ts`), scaling it to the poses' leg length. No animation clips are stored. If it cannot load, the capsule figure is shown; if 3D cannot start, the line diagram.
+- To change the figure: edit the .blend in Blender, rerun the script with `-- assets/models/trainer.glb`, rebuild. `keep_vest` as an extra argument keeps the vest.
+- Source of the model is the person's file; its licence is theirs to confirm before any public release. Browser preview only; not tested on a phone.

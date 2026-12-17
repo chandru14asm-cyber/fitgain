@@ -55,6 +55,7 @@ export class FigureScene {
     const all = [f.joints];
     for (const name of ex.poses ?? []) { const q = (POSES as Record<string, Pose>)[name]; if (q) all.push(figureFor(ex, q).joints); }
     this.frameFor(all);
+    if (body) { this.extent *= 1.2; this.center.y += 0.06; }   // the model is a little taller than the diagram figure
     this.setPose(start);
   }
 

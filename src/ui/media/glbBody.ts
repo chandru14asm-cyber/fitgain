@@ -130,6 +130,13 @@ export class GlbBody {
     if (missing.length) throw new Error(`3D model is missing bones: ${missing.join(", ")}`);
     this.root.updateMatrixWorld(true);
     const wp = (name: string) => this.bones.get(name)!.getWorldPosition(new THREE.Vector3());
+    // fit the model's leg length to the poses' so feet stay on the floor whatever the model's proportions
+    const stand0 = liftPose(POSES.stand as Pose);
+    const legModel = wp("hips").y - wp("foot_l").y, legRig = stand0.pelvis[1] - stand0.ankleL[1];
+    if (legModel > 0.2 && legRig > 0.2) {
+      this.root.scale.setScalar(legRig / legModel);
+      this.root.updateMatrixWorld(true);
+    }
     if (wp("upperarm_l").z < wp("upperarm_r").z) this.sideFor = { L: "r", R: "l" };
     const stand = liftPose(POSES.stand as Pose);
     this.hipsOffset.copy(wp("hips")).sub(v3(stand.pelvis));
