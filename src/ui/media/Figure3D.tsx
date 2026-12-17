@@ -7,6 +7,8 @@ import type { Pose } from "@/core/library/poses";
 import { CAMERA } from "@/core/three/rig";
 import { useColors, useScheme } from "../theme";
 import { cameraFor, FigureScene } from "./figureScene";
+import { GlbBody } from "./glbBody";
+import { loadSaitama } from "./saitamaModel";
 
 /**
  * FitGain's own 3D muscle figure, drawn live on the phone (no video files).
@@ -14,8 +16,10 @@ import { cameraFor, FigureScene } from "./figureScene";
  * If the phone can't create a 3D view, onUnsupported lets the parent fall back
  * to the line diagram.
  */
-export function Figure3D({ exercise, pose, angle, height, onUnsupported }: {
+export function Figure3D({ exercise, pose, angle, height, onUnsupported, model = "saitama" }: {
   exercise: LibExercise; pose: Pose; angle: "front" | "side" | "rear"; height: number; onUnsupported?: () => void;
+  /** "saitama": the Blender-made body; "simple": the built-in capsule figure (also the fallback). */
+  model?: "saitama" | "simple";
 }) {
   const c = useColors();
   const dark = useScheme() === "dark";
@@ -29,7 +33,9 @@ export function Figure3D({ exercise, pose, angle, height, onUnsupported }: {
   const [key, setKey] = useState(0);
   useEffect(() => { turn.current = 0; }, [angle]);
   useEffect(() => () => { cancelAnimationFrame(raf.current); sceneRef.current?.dispose(); sceneRef.current = null; }, []);
-  useEffect(() => { setKey((k) => k + 1); }, [exercise.id, dark]);
+  const first = useRef(true);
+  const gen = useRef(0);
+  useEffect(() => { if (first.current) { first.current = false; return; } setKey((k) => k + 1); }, [exercise.id, dark, model]);
 
   const base = useRef(0);
   const pan = useRef(PanResponder.create({
@@ -38,7 +44,14 @@ export function Figure3D({ exercise, pose, angle, height, onUnsupported }: {
     onPanResponderMove: (_, g) => { turn.current = base.current + g.dx / 120; },
   })).current;
 
-  const onContextCreate = (gl: ExpoWebGLRenderingContext) => {
+  const onContextCreate = async (gl: ExpoWebGLRenderingContext) => {
+    const mine = ++gen.current;
+    let body: GlbBody | undefined;
+    if (model === "saitama") {
+      try { body = new GlbBody(await loadSaitama()); } catch { body = undefined; }
+    }
+    // a newer view replaced this one while the model was loading
+    if (mine !== gen.current || gl.isContextLost?.()) return;
     try {
       cancelAnimationFrame(raf.current);
       sceneRef.current?.dispose();
@@ -52,7 +65,7 @@ export function Figure3D({ exercise, pose, angle, height, onUnsupported }: {
         neutral: dark ? "#6B7280" : "#AEB6B2", skin: dark ? "#8B949E" : "#C7CCC9",
         primary: dark ? "#22C55E" : "#16A34A", secondary: dark ? "#FB923C" : "#EA580C",
         metal: "#9CA3AF", ground: dark ? "#1F2925" : "#DDE3E0",
-      });
+      }, body);
       sceneRef.current = fig;
       const cam = new THREE.PerspectiveCamera(35, w / h, 0.05, 50);
       const loop = () => {

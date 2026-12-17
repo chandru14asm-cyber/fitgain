@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { LibExercise } from "@/core/library/catalog";
 import { POSES, type Pose } from "@/core/library/poses";
+import { highlightFor } from "@/core/media/muscles";
+import type { GlbBody } from "./glbBody";
 import { figureFor, lerp3, add, mul, type Gear, type Joints, type Part, type V3 } from "@/core/three/rig";
 
 /**
@@ -29,7 +31,7 @@ export class FigureScene {
   center = new THREE.Vector3(0, 0.9, 0);
   extent = 1;
 
-  constructor(private ex: LibExercise, start: Pose, private colors: FigureColors) {
+  constructor(private ex: LibExercise, start: Pose, private colors: FigureColors, private body?: GlbBody) {
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, 1.6));
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(2, 4, 3);
@@ -43,7 +45,10 @@ export class FigureScene {
     this.scene.add(ground);
 
     const f = figureFor(ex, start);
-    for (const p of f.parts) this.addPart(p, p.level);
+    if (body) {
+      this.scene.add(body.root);
+      body.colour(highlightFor(ex), colors);
+    } else for (const p of f.parts) this.addPart(p, p.level);
     this.gearKinds = f.gear;
     for (const g of f.gear) this.addGear(g);
     const all = [f.joints];
@@ -155,8 +160,12 @@ export class FigureScene {
 
   setPose(pose: Pose) {
     const f = figureFor(this.ex, pose);
-    const j = f.joints;
-    for (const p of f.parts) {
+    let j = f.joints;
+    if (this.body) {
+      this.body.pose(j);
+      j = { ...j, ...this.body.anchors() };
+    }
+    for (const p of this.body ? [] : f.parts) {
       const it = this.parts.get(p.id);
       if (!it) continue;
       if (p.kind === "blob") {
@@ -176,7 +185,13 @@ export class FigureScene {
     for (const [k, o] of this.gear) {
       const side = k.endsWith("R") ? "R" : "L";
       const hand = side === "L" ? j.handL : j.handR;
-      if (k.startsWith("dumbbell")) { o.position.copy(v(hand)); o.quaternion.setFromUnitVectors(Y, lat); }
+      if (k.startsWith("dumbbell") && /goblet/.test(this.ex.id)) {
+        // one dumbbell held upright at the chest in both hands
+        o.visible = side === "L";
+        o.position.copy(v(lerp3(j.handL, j.handR, 0.5)));
+        o.quaternion.identity();
+      }
+      else if (k.startsWith("dumbbell")) { o.position.copy(v(hand)); o.quaternion.setFromUnitVectors(Y, lat); }
       else if (k.startsWith("kettlebell")) { o.position.copy(v(hand)); o.visible = side === "L" || this.ex.equipment.filter((e) => e === "kettlebell").length > 1; }
       else if (k.startsWith("band")) { const anchor = add(hand, [-0.9, 0, 0]); placeBetween(o, anchor, hand); }
       else if (k === "barbell") { o.position.copy(v(lerp3(j.handL, j.handR, 0.5))); o.quaternion.setFromUnitVectors(Y, lat); }
@@ -197,6 +212,7 @@ export class FigureScene {
   }
 
   dispose() {
+    this.body?.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
